@@ -1,0 +1,543 @@
+{
+  "schema_version": 1,
+  "robot": "ELF3",
+  "source_assets": "assets/elf3",
+  "source_controller": "legged_lab/assets/bx_29dof/elf3.py",
+  "root_body": "torso_link",
+  "pelvis_body": "waist_z_link",
+  "reference_body": "torso_link",
+  "joint_names": [
+    "waist_y_joint",
+    "waist_x_joint",
+    "waist_z_joint",
+    "l_hip_y_joint",
+    "l_hip_x_joint",
+    "l_hip_z_joint",
+    "l_knee_y_joint",
+    "l_ankle_y_joint",
+    "l_ankle_x_joint",
+    "r_hip_y_joint",
+    "r_hip_x_joint",
+    "r_hip_z_joint",
+    "r_knee_y_joint",
+    "r_ankle_y_joint",
+    "r_ankle_x_joint",
+    "l_shoulder_y_joint",
+    "l_shoulder_x_joint",
+    "l_shoulder_z_joint",
+    "l_elbow_y_joint",
+    "l_wrist_x_joint",
+    "l_wrist_y_joint",
+    "l_wrist_z_joint",
+    "r_shoulder_y_joint",
+    "r_shoulder_x_joint",
+    "r_shoulder_z_joint",
+    "r_elbow_y_joint",
+    "r_wrist_x_joint",
+    "r_wrist_y_joint",
+    "r_wrist_z_joint"
+  ],
+  "body_names": [
+    "torso_link",
+    "waist_y_link",
+    "waist_x_link",
+    "waist_z_link",
+    "l_hip_y_link",
+    "l_hip_x_link",
+    "l_hip_z_link",
+    "l_knee_y_link",
+    "l_ankle_y_link",
+    "l_ankle_x_link",
+    "r_hip_y_link",
+    "r_hip_x_link",
+    "r_hip_z_link",
+    "r_knee_y_link",
+    "r_ankle_y_link",
+    "r_ankle_x_link",
+    "l_shoulder_y_link",
+    "l_shoulder_x_link",
+    "l_shoulder_z_link",
+    "l_elbow_y_link",
+    "l_wrist_x_link",
+    "l_wrist_y_link",
+    "l_wrist_z_link",
+    "r_shoulder_y_link",
+    "r_shoulder_x_link",
+    "r_shoulder_z_link",
+    "r_elbow_y_link",
+    "r_wrist_x_link",
+    "r_wrist_y_link",
+    "r_wrist_z_link"
+  ],
+  "joints": {
+    "waist_y_joint": {
+      "effort": 100.0,
+      "velocity": 20.0,
+      "stiffness": 108.448,
+      "damping": 6.904,
+      "lower": -0.5236,
+      "upper": 0.5236,
+      "default_pos": 0.0,
+      "mjcf_armature": 0.0274702
+    },
+    "waist_x_joint": {
+      "effort": 100.0,
+      "velocity": 20.0,
+      "stiffness": 162.672,
+      "damping": 10.356,
+      "lower": -0.2618,
+      "upper": 0.2618,
+      "default_pos": 0.0,
+      "mjcf_armature": 0.0412054
+    },
+    "waist_z_joint": {
+      "effort": 100.0,
+      "velocity": 20.0,
+      "stiffness": 176.421,
+      "damping": 11.231,
+      "lower": -2.8798,
+      "upper": 2.8798,
+      "default_pos": 0.0,
+      "mjcf_armature": 0.044688
+    },
+    "l_hip_y_joint": {
+      "effort": 100.0,
+      "velocity": 20.0,
+      "stiffness": 176.421,
+      "damping": 11.231,
+      "lower": -2.8798,
+      "upper": 2.8798,
+      "default_pos": -0.3,
+      "mjcf_armature": 0.044688
+    },
+    "l_hip_x_joint": {
+      "effort": 100.0,
+      "velocity": 20.0,
+      "stiffness": 176.421,
+      "damping": 11.231,
+      "lower": -0.48869,
+      "upper": 3.0543,
+      "default_pos": 0.0,
+      "mjcf_armature": 0.044688
+    },
+    "l_hip_z_joint": {
+      "effort": 50.0,
+      "velocity": 20.0,
+      "stiffness": 54.224,
+      "damping": 3.452,
+      "lower": -2.8798,
+      "upper": 2.8798,
+      "default_pos": 0.0,
+      "mjcf_armature": 0.0137351
+    },
+    "l_knee_y_joint": {
+      "effort": 150.0,
+      "velocity": 20.0,
+      "stiffness": 176.421,
+      "damping": 11.231,
+      "lower": -0.087266,
+      "upper": 2.618,
+      "default_pos": 0.6,
+      "mjcf_armature": 0.044688
+    },
+    "l_ankle_y_joint": {
+      "effort": 50.0,
+      "velocity": 20.0,
+      "stiffness": 33.493,
+      "damping": 2.132,
+      "lower": -0.87266,
+      "upper": 0.7854,
+      "default_pos": -0.3,
+      "mjcf_armature": 0.00848397
+    },
+    "l_ankle_x_joint": {
+      "effort": 20.0,
+      "velocity": 20.0,
+      "stiffness": 21.771,
+      "damping": 1.386,
+      "lower": -0.34907,
+      "upper": 0.34907,
+      "default_pos": 0.0,
+      "mjcf_armature": 0.00551458
+    },
+    "r_hip_y_joint": {
+      "effort": 100.0,
+      "velocity": 20.0,
+      "stiffness": 176.421,
+      "damping": 11.231,
+      "lower": -2.8798,
+      "upper": 2.8798,
+      "default_pos": -0.3,
+      "mjcf_armature": 0.044688
+    },
+    "r_hip_x_joint": {
+      "effort": 100.0,
+      "velocity": 20.0,
+      "stiffness": 176.421,
+      "damping": 11.231,
+      "lower": -3.0543,
+      "upper": 0.48869,
+      "default_pos": 0.0,
+      "mjcf_armature": 0.044688
+    },
+    "r_hip_z_joint": {
+      "effort": 50.0,
+      "velocity": 20.0,
+      "stiffness": 54.224,
+      "damping": 3.452,
+      "lower": -2.8798,
+      "upper": 2.8798,
+      "default_pos": 0.0,
+      "mjcf_armature": 0.0137351
+    },
+    "r_knee_y_joint": {
+      "effort": 150.0,
+      "velocity": 20.0,
+      "stiffness": 176.421,
+      "damping": 11.231,
+      "lower": -0.087266,
+      "upper": 2.618,
+      "default_pos": 0.6,
+      "mjcf_armature": 0.044688
+    },
+    "r_ankle_y_joint": {
+      "effort": 50.0,
+      "velocity": 20.0,
+      "stiffness": 33.493,
+      "damping": 2.132,
+      "lower": -0.87266,
+      "upper": 0.7854,
+      "default_pos": -0.3,
+      "mjcf_armature": 0.00848397
+    },
+    "r_ankle_x_joint": {
+      "effort": 20.0,
+      "velocity": 20.0,
+      "stiffness": 21.771,
+      "damping": 1.386,
+      "lower": -0.34907,
+      "upper": 0.34907,
+      "default_pos": 0.0,
+      "mjcf_armature": 0.00551458
+    },
+    "l_shoulder_y_joint": {
+      "effort": 50.0,
+      "velocity": 20.0,
+      "stiffness": 54.224,
+      "damping": 3.452,
+      "lower": -2.8798,
+      "upper": 2.8798,
+      "default_pos": 0.2,
+      "mjcf_armature": 0.0137351
+    },
+    "l_shoulder_x_joint": {
+      "effort": 50.0,
+      "velocity": 20.0,
+      "stiffness": 54.224,
+      "damping": 3.452,
+      "lower": -0.34907,
+      "upper": 3.0543,
+      "default_pos": 0.2,
+      "mjcf_armature": 0.0137351
+    },
+    "l_shoulder_z_joint": {
+      "effort": 25.0,
+      "velocity": 20.0,
+      "stiffness": 16.747,
+      "damping": 1.066,
+      "lower": -2.8798,
+      "upper": 2.8798,
+      "default_pos": 0.0,
+      "mjcf_armature": 0.00424198
+    },
+    "l_elbow_y_joint": {
+      "effort": 50.0,
+      "velocity": 20.0,
+      "stiffness": 54.224,
+      "damping": 3.452,
+      "lower": -0.95993,
+      "upper": 1.6581,
+      "default_pos": 0.6,
+      "mjcf_armature": 0.0137351
+    },
+    "l_wrist_x_joint": {
+      "effort": 25.0,
+      "velocity": 20.0,
+      "stiffness": 16.747,
+      "damping": 1.066,
+      "lower": -2.8798,
+      "upper": 2.8798,
+      "default_pos": 0.0,
+      "mjcf_armature": 0.00424198
+    },
+    "l_wrist_y_joint": {
+      "effort": 25.0,
+      "velocity": 20.0,
+      "stiffness": 16.747,
+      "damping": 1.066,
+      "lower": -1.309,
+      "upper": 1.309,
+      "default_pos": 0.0,
+      "mjcf_armature": 0.00424198
+    },
+    "l_wrist_z_joint": {
+      "effort": 25.0,
+      "velocity": 20.0,
+      "stiffness": 16.747,
+      "damping": 1.066,
+      "lower": -0.7854,
+      "upper": 0.7854,
+      "default_pos": 0.0,
+      "mjcf_armature": 0.00424198
+    },
+    "r_shoulder_y_joint": {
+      "effort": 50.0,
+      "velocity": 20.0,
+      "stiffness": 54.224,
+      "damping": 3.452,
+      "lower": -2.8798,
+      "upper": 2.8798,
+      "default_pos": 0.2,
+      "mjcf_armature": 0.0137351
+    },
+    "r_shoulder_x_joint": {
+      "effort": 50.0,
+      "velocity": 20.0,
+      "stiffness": 54.224,
+      "damping": 3.452,
+      "lower": -3.0543,
+      "upper": 0.34907,
+      "default_pos": -0.2,
+      "mjcf_armature": 0.0137351
+    },
+    "r_shoulder_z_joint": {
+      "effort": 25.0,
+      "velocity": 20.0,
+      "stiffness": 16.747,
+      "damping": 1.066,
+      "lower": -2.8798,
+      "upper": 2.8798,
+      "default_pos": 0.0,
+      "mjcf_armature": 0.00424198
+    },
+    "r_elbow_y_joint": {
+      "effort": 50.0,
+      "velocity": 20.0,
+      "stiffness": 54.224,
+      "damping": 3.452,
+      "lower": -0.95993,
+      "upper": 1.6581,
+      "default_pos": 0.6,
+      "mjcf_armature": 0.0137351
+    },
+    "r_wrist_x_joint": {
+      "effort": 25.0,
+      "velocity": 20.0,
+      "stiffness": 16.747,
+      "damping": 1.066,
+      "lower": -2.8798,
+      "upper": 2.8798,
+      "default_pos": 0.0,
+      "mjcf_armature": 0.00424198
+    },
+    "r_wrist_y_joint": {
+      "effort": 25.0,
+      "velocity": 20.0,
+      "stiffness": 16.747,
+      "damping": 1.066,
+      "lower": -1.309,
+      "upper": 1.309,
+      "default_pos": 0.0,
+      "mjcf_armature": 0.00424198
+    },
+    "r_wrist_z_joint": {
+      "effort": 25.0,
+      "velocity": 20.0,
+      "stiffness": 16.747,
+      "damping": 1.066,
+      "lower": -0.7854,
+      "upper": 0.7854,
+      "default_pos": 0.0,
+      "mjcf_armature": 0.00424198
+    }
+  },
+  "total_mass_kg": 37.87068240000001,
+  "physics_asset": "elf3.usd",
+  "kinematic_assets": [
+    "elf3.xml",
+    "elf3.urdf"
+  ],
+  "hardware_dynamics_verified": false,
+  "collision_equivalence": false,
+  "control": "implicit target = default position + clipped action in radians; native USD armature/friction",
+  "files": [
+    {
+      "path": "MANIFEST.sha256",
+      "sha256": "d824cb40c4c84bac8e36cd59dfb36b7b494800298ad9b4ef722d87cdd569088a"
+    },
+    {
+      "path": "README.md",
+      "sha256": "74a149b220289598b34b0be65adbc6bc30140cbfabea69cce73335124bf9e133"
+    },
+    {
+      "path": "SOURCE_AUDIT.json",
+      "sha256": "590c79d7ad7e731d861e7555a5b6aa37889d833704b24004b2ffb269bb5ea76e"
+    },
+    {
+      "path": "configuration/bx_29dof_base.usd",
+      "sha256": "c05aaca7c2f787200ab889175b399bda1219d44f470e2bf823dc6fa8630b1682"
+    },
+    {
+      "path": "configuration/bx_29dof_physics.usd",
+      "sha256": "67b1002dbfe10f65e3b5b5f77b248104c609508bf211a9254391c512319886ab"
+    },
+    {
+      "path": "configuration/bx_29dof_robot.usd",
+      "sha256": "bf775af74b46741ecffc625156d225c9b009280cbfe4db07c95b8729a8116cf7"
+    },
+    {
+      "path": "configuration/bx_29dof_sensor.usd",
+      "sha256": "559a9b5a5e0c9d8d7eb5534f5b60530c2b7dadddb362e7a4bce220d56e4cd436"
+    },
+    {
+      "path": "contract.json",
+      "sha256": "8d86d6cb6e5dc833efe8c9fd5327e41380171d77ebe49a2a1a1ae67b0eaabbaa"
+    },
+    {
+      "path": "controller_source.py",
+      "sha256": "4ee330061a8e1c69a8929928c92c9a4e1a908487a9696f6614c1f8c53577f74e"
+    },
+    {
+      "path": "elf3.urdf",
+      "sha256": "3bda1794b030adbb14c94dec482db9930ee1d641c1e30f1486b2f0933e8a41de"
+    },
+    {
+      "path": "elf3.usd",
+      "sha256": "c303577a371422a1e9ae41a146aca93fe046575c0c3608039f7db3c046b2891f"
+    },
+    {
+      "path": "elf3.xml",
+      "sha256": "5604b0f4a722643a024984f5fc328b138e08e9cc8b27de150d7edc33a18bcf00"
+    },
+    {
+      "path": "meshes/l_ankle_x_link.STL",
+      "sha256": "e273bae5d726d52b64939cc9c5c547ab093bbf6f75c2af1bc718c62feb208f8f"
+    },
+    {
+      "path": "meshes/l_ankle_y_link.STL",
+      "sha256": "df413aa9bde523b10a051a27ecff03da6fdf15ae0381b85eb5096733c08d402e"
+    },
+    {
+      "path": "meshes/l_elbow_y_link.STL",
+      "sha256": "eae165ca4f91299ca87ab67e9e3090a8ca4cdc62246debe390da1e17a538dd40"
+    },
+    {
+      "path": "meshes/l_hip_x_link.STL",
+      "sha256": "e3ee22d465ded95880bee10fae25b0e4860e4e95fa6198cdfdc31be21453bbc1"
+    },
+    {
+      "path": "meshes/l_hip_y_link.STL",
+      "sha256": "26d8d4a5815a4e75fc4408eca9a0702859a2ee149416881349b66d20008afac0"
+    },
+    {
+      "path": "meshes/l_hip_z_link.STL",
+      "sha256": "841221594257dfdeee54d7c5515b7c54d5656288632172d639192a9feba57211"
+    },
+    {
+      "path": "meshes/l_knee_y_link.STL",
+      "sha256": "3cd87d7418a04caaa1638a53618bebaa135755ccd3dc5cf0d4ddbac93efdcdac"
+    },
+    {
+      "path": "meshes/l_shoulder_x_link.STL",
+      "sha256": "a3858ddddd14d658a58c577cde15d89ba1c63993fcaa85ee013e05b0be340689"
+    },
+    {
+      "path": "meshes/l_shoulder_y_link.STL",
+      "sha256": "6968af42d54484900b094f1f53455c9acd5b1efdc7f53d689a48c92ed0a991ff"
+    },
+    {
+      "path": "meshes/l_shoulder_z_link.STL",
+      "sha256": "8dd28f39ad97e394138269699c19dcbe17c7eb5ca21b20902157013d6be8eb5b"
+    },
+    {
+      "path": "meshes/l_wrist_x_link.STL",
+      "sha256": "5571ad7d0f2a45c408d0f3f8e73c60971bc3d78487959d8d84fd79c9664c427a"
+    },
+    {
+      "path": "meshes/l_wrist_y_link.STL",
+      "sha256": "46a13be84047d5d083eb722c4aa1c454aea2748ad517278c9c1c2a43949946c2"
+    },
+    {
+      "path": "meshes/l_wrist_z_link.STL",
+      "sha256": "fef756be515365ca3780c81da5d20c0cb124a1761509334380e9c8e2e2eaccab"
+    },
+    {
+      "path": "meshes/r_ankle_x_link.STL",
+      "sha256": "e273bae5d726d52b64939cc9c5c547ab093bbf6f75c2af1bc718c62feb208f8f"
+    },
+    {
+      "path": "meshes/r_ankle_y_link.STL",
+      "sha256": "66eaed4d9f0f4f864fa41c8fdeba764ab81a75dcc63dbc04000c951735288edc"
+    },
+    {
+      "path": "meshes/r_elbow_y_link.STL",
+      "sha256": "053d8d08d5da73148641301371d455faf0b6832777ea1539e4aba380cf5c1718"
+    },
+    {
+      "path": "meshes/r_hip_x_link.STL",
+      "sha256": "158cf088b22d8d2a7b2a9e778c24839c2a3599cc3c9e235ff351d153d39c96c6"
+    },
+    {
+      "path": "meshes/r_hip_y_link.STL",
+      "sha256": "a794e83026dc97445007d8ea42ddc17a816313e22983fe2c366b1d0b5a41dd40"
+    },
+    {
+      "path": "meshes/r_hip_z_link.STL",
+      "sha256": "248a224595c0ac50ec4f1471a8f9d53bf04c5537e79b005a828ca96f2a2891ac"
+    },
+    {
+      "path": "meshes/r_knee_y_link.STL",
+      "sha256": "a61c964b3bb69b23077e4dee33c5e34acd9bd43a50166bf47d911a73784744c7"
+    },
+    {
+      "path": "meshes/r_shoulder_x_link.STL",
+      "sha256": "179fc173b5c695974dbfb48aa2cab24281fa71b0bd90cbbfd37bbfc6d2548629"
+    },
+    {
+      "path": "meshes/r_shoulder_y_link.STL",
+      "sha256": "04d01486720957c34b20924036b3d6936b7cf51e22d790960a4f8f1279ade0cc"
+    },
+    {
+      "path": "meshes/r_shoulder_z_link.STL",
+      "sha256": "722027ec2c7f604935713bbf30d539c0b94af6a2f2acc2e5d4d6bd0b7a8e9e3d"
+    },
+    {
+      "path": "meshes/r_wrist_x_link.STL",
+      "sha256": "f95b6627cd1de995dfa53d46847a8e96ee57835f8baea4e353c20f265903e580"
+    },
+    {
+      "path": "meshes/r_wrist_y_link.STL",
+      "sha256": "1a970a4139fec99330b7c4d3163e458d168c54a966a4b5e9d7af465930758bc9"
+    },
+    {
+      "path": "meshes/r_wrist_z_link.STL",
+      "sha256": "d1f749fe7bc8b5cbdbbbdf647b8d75823ab91c17d0811e99df1fc01587923caf"
+    },
+    {
+      "path": "meshes/torso_link.STL",
+      "sha256": "39324e407a25fed284322a4c079611d129ac9e6d86bdc05a0f90ae7d1d1c27cd"
+    },
+    {
+      "path": "meshes/waist_x_link.STL",
+      "sha256": "44e4a7d7e626606cc1769deae3978ccdab5d39b40218ced0c12f5df7318f1e62"
+    },
+    {
+      "path": "meshes/waist_y_link.STL",
+      "sha256": "5d2a0e1f52a6e126d042ddb1af9de6954811aeac8f3988e27ead487c6661ae83"
+    },
+    {
+      "path": "meshes/waist_z_link.STL",
+      "sha256": "468a5a9a3f65bb92735e19158fd34dc4c790d26ae0d69c2ac86292d54aa0ed1f"
+    }
+  ]
+}

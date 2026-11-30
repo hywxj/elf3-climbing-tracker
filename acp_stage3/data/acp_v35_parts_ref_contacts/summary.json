@@ -1,0 +1,261 @@
+{
+ "motions-elf3": {
+  "clips": 1,
+  "frames": 739,
+  "other_contact_pct": 3.38,
+  "other_links_pct": {
+   "l_hip_y_link": 0.0,
+   "l_hip_z_link": 0.41,
+   "l_shoulder_y_link": 0.0,
+   "l_shoulder_z_link": 0.0,
+   "l_wrist_z_link": 0.0,
+   "r_hip_y_link": 0.0,
+   "r_hip_z_link": 0.0,
+   "r_shoulder_y_link": 0.0,
+   "r_shoulder_z_link": 0.0,
+   "r_wrist_z_link": 2.98,
+   "waist_z_link": 0.0
+  },
+  "left_foot": {
+   "contact_pct": 48.71,
+   "ground_pct": 0.0,
+   "box_top_pct": 100.0,
+   "box_side_pct": 0.0,
+   "box_edge_pct": 0.0,
+   "segments_per_clip": 20.0,
+   "short_segments_pct": 10.0
+  },
+  "right_foot": {
+   "contact_pct": 37.62,
+   "ground_pct": 0.0,
+   "box_top_pct": 100.0,
+   "box_side_pct": 0.0,
+   "box_edge_pct": 0.0,
+   "segments_per_clip": 17.0,
+   "short_segments_pct": 5.9
+  },
+  "left_knee": {
+   "contact_pct": 1.76,
+   "ground_pct": 0.0,
+   "box_top_pct": 0.0,
+   "box_side_pct": 0.0,
+   "box_edge_pct": 100.0,
+   "segments_per_clip": 2.0,
+   "short_segments_pct": 0.0
+  },
+  "right_knee": {
+   "contact_pct": 3.25,
+   "ground_pct": 0.0,
+   "box_top_pct": 0.0,
+   "box_side_pct": 0.0,
+   "box_edge_pct": 100.0,
+   "segments_per_clip": 2.0,
+   "short_segments_pct": 0.0
+  },
+  "left_hand": {
+   "contact_pct": 6.5,
+   "ground_pct": 0.0,
+   "box_top_pct": 31.2,
+   "box_side_pct": 68.8,
+   "box_edge_pct": 0.0,
+   "segments_per_clip": 3.0,
+   "short_segments_pct": 0.0
+  },
+  "right_hand": {
+   "contact_pct": 14.61,
+   "ground_pct": 0.0,
+   "box_top_pct": 17.6,
+   "box_side_pct": 82.4,
+   "box_edge_pct": 0.0,
+   "segments_per_clip": 4.0,
+   "short_segments_pct": 0.0
+  },
+  "left_elbow": {
+   "contact_pct": 0.0,
+   "ground_pct": 0.0,
+   "box_top_pct": 0.0,
+   "box_side_pct": 0.0,
+   "box_edge_pct": 0.0,
+   "segments_per_clip": 0.0,
+   "short_segments_pct": 0.0
+  },
+  "right_elbow": {
+   "contact_pct": 0.0,
+   "ground_pct": 0.0,
+   "box_top_pct": 0.0,
+   "box_side_pct": 0.0,
+   "box_edge_pct": 0.0,
+   "segments_per_clip": 0.0,
+   "short_segments_pct": 0.0
+  },
+  "pelvis": {
+   "contact_pct": 0.0,
+   "ground_pct": 0.0,
+   "box_top_pct": 0.0,
+   "box_side_pct": 0.0,
+   "box_edge_pct": 0.0,
+   "segments_per_clip": 0.0,
+   "short_segments_pct": 0.0
+  }
+ },
+ "all": {
+  "clips": 1,
+  "frames": 739,
+  "other_contact_pct": 3.38,
+  "other_links_pct": {
+   "l_hip_y_link": 0.0,
+   "l_hip_z_link": 0.41,
+   "l_shoulder_y_link": 0.0,
+   "l_shoulder_z_link": 0.0,
+   "l_wrist_z_link": 0.0,
+   "r_hip_y_link": 0.0,
+   "r_hip_z_link": 0.0,
+   "r_shoulder_y_link": 0.0,
+   "r_shoulder_z_link": 0.0,
+   "r_wrist_z_link": 2.98,
+   "waist_z_link": 0.0
+  },
+  "left_foot": {
+   "contact_pct": 48.71,
+   "ground_pct": 0.0,
+   "box_top_pct": 100.0,
+   "box_side_pct": 0.0,
+   "box_edge_pct": 0.0,
+   "segments_per_clip": 20.0,
+   "short_segments_pct": 10.0
+  },
+  "right_foot": {
+   "contact_pct": 37.62,
+   "ground_pct": 0.0,
+   "box_top_pct": 100.0,
+   "box_side_pct": 0.0,
+   "box_edge_pct": 0.0,
+   "segments_per_clip": 17.0,
+   "short_segments_pct": 5.9
+  },
+  "left_knee": {
+   "contact_pct": 1.76,
+   "ground_pct": 0.0,
+   "box_top_pct": 0.0,
+   "box_side_pct": 0.0,
+   "box_edge_pct": 100.0,
+   "segments_per_clip": 2.0,
+   "short_segments_pct": 0.0
+  },
+  "right_knee": {
+   "contact_pct": 3.25,
+   "ground_pct": 0.0,
+   "box_top_pct": 0.0,
+   "box_side_pct": 0.0,
+   "box_edge_pct": 100.0,
+   "segments_per_clip": 2.0,
+   "short_segments_pct": 0.0
+  },
+  "left_hand": {
+   "contact_pct": 6.5,
+   "ground_pct": 0.0,
+   "box_top_pct": 31.2,
+   "box_side_pct": 68.8,
+   "box_edge_pct": 0.0,
+   "segments_per_clip": 3.0,
+   "short_segments_pct": 0.0
+  },
+  "right_hand": {
+   "contact_pct": 14.61,
+   "ground_pct": 0.0,
+   "box_top_pct": 17.6,
+   "box_side_pct": 82.4,
+   "box_edge_pct": 0.0,
+   "segments_per_clip": 4.0,
+   "short_segments_pct": 0.0
+  },
+  "left_elbow": {
+   "contact_pct": 0.0,
+   "ground_pct": 0.0,
+   "box_top_pct": 0.0,
+   "box_side_pct": 0.0,
+   "box_edge_pct": 0.0,
+   "segments_per_clip": 0.0,
+   "short_segments_pct": 0.0
+  },
+  "right_elbow": {
+   "contact_pct": 0.0,
+   "ground_pct": 0.0,
+   "box_top_pct": 0.0,
+   "box_side_pct": 0.0,
+   "box_edge_pct": 0.0,
+   "segments_per_clip": 0.0,
+   "short_segments_pct": 0.0
+  },
+  "pelvis": {
+   "contact_pct": 0.0,
+   "ground_pct": 0.0,
+   "box_top_pct": 0.0,
+   "box_side_pct": 0.0,
+   "box_edge_pct": 0.0,
+   "segments_per_clip": 0.0,
+   "short_segments_pct": 0.0
+  }
+ },
+ "config": {
+  "threshold": 0.005,
+  "max_dist": 0.1,
+  "robot": "elf3",
+  "bodies": {
+   "left_foot": {
+    "frame": "l_ankle_x_link",
+    "geoms_of": [
+     "l_ankle_x_link"
+    ]
+   },
+   "right_foot": {
+    "frame": "r_ankle_x_link",
+    "geoms_of": [
+     "r_ankle_x_link"
+    ]
+   },
+   "left_knee": {
+    "frame": "l_knee_y_link",
+    "geoms_of": [
+     "l_knee_y_link"
+    ]
+   },
+   "right_knee": {
+    "frame": "r_knee_y_link",
+    "geoms_of": [
+     "r_knee_y_link"
+    ]
+   },
+   "left_hand": {
+    "frame": "l_wrist_y_link",
+    "geoms_of": [
+     "l_wrist_y_link"
+    ]
+   },
+   "right_hand": {
+    "frame": "r_wrist_y_link",
+    "geoms_of": [
+     "r_wrist_y_link"
+    ]
+   },
+   "left_elbow": {
+    "frame": "l_wrist_x_link",
+    "geoms_of": [
+     "l_wrist_x_link"
+    ]
+   },
+   "right_elbow": {
+    "frame": "r_wrist_x_link",
+    "geoms_of": [
+     "r_wrist_x_link"
+    ]
+   },
+   "pelvis": {
+    "frame": "torso_link",
+    "geoms_of": [
+     "torso_link"
+    ]
+   }
+  }
+ }
+}

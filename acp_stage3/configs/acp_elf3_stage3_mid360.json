@@ -1,0 +1,36 @@
+{
+  "model": "Livox Mid-360",
+  "mount_link": "torso_link",
+  "mount_pos": [0.02, 0.0, 0.40],
+  "mount_pitch_deg": 60.0,
+  "fov_h_deg": 360.0,
+  "fov_v_deg": [-7.0, 52.0],
+  "range_min": 0.1,
+  "range_max": 40.0,
+  "frame_hz": 10.0,
+  "point_rate": 200000,
+  "range_sigma_near": 0.03,
+  "range_sigma_far": 0.02,
+  "ang_sigma_deg": 0.15,
+  "dropout": 0.01,
+  "false_alarm": 0.0001,
+  "self_occlusion": true,
+  "cell": 0.05,
+  "grid_x": [-2.0, 8.0],
+  "grid_y": [-3.0, 3.0],
+  "roi_x": [0.2, 2.5],
+  "roi_y": [-0.8, 0.8],
+  "occl_margin": 0.01,
+  "_sources": {
+    "hardware": "Livox_Mid-360_User_Manual_CHS.pdf: FOV 360 x -7..52 deg, range 40 m @10% / 70 m @80%, blind 0.1 m, noise <=2 cm @10 m / <=3 cm @0.2 m, ang noise <=0.15 deg, 200k pts/s, 10 Hz, false alarm <0.01% @100 klx",
+    "integration": "楼梯场景雷达接入信息清单.md: 10 Hz publish, /scan range 0.3-25 m, FAST-LIO blind 0.5 m, 17 cm x 30 cm stairs, no lidar_link -> base_link extrinsic",
+    "stair_standards": "GB 50096-2011 6.3.2: residential tread >=0.26 m, rise <=0.175 m; GB 50352-2019 table 6.8.10: residential 0.26/0.175, dormitory 0.26-0.27/0.15-0.165, crowded public 0.28/0.16, other 0.26/0.17; outdoor steps 0.30/0.15"
+  },
+  "_assumptions": [
+    "Mount frame is base_link, which maps to the MJCF root torso_link (no separate base_link body). The sensor sits on the head at torso_link + (0.02, 0, 0.40) m with 60 deg downward pitch; replace with the real extrinsic when available.",
+    "Point rate and 360 deg FOV are hardware specs; the simulation raycasts a 0.2-2.5 m forward ROI at 10 Hz and keeps a 5 cm world elevation map.",
+    "Unknown cells (outside FOV/range, occluded, dropped) read as the floor under the episode start until a future frame observes them.",
+    "Self-occlusion uses 19 body spheres (torso, shoulders, forearms/hands, hips, knees, ankles, and limb midpoints), not the exact collision meshes; the sensor head housing is excluded.",
+    "The competition stair is generalized around Chinese standards: 70% sampled at 0.17 m rise / 0.27 m tread, 30% uniform over 0.14-0.18 m rise and 0.26-0.34 m tread, 3-4 steps and a 0.50-0.70 m landing. Other stair/platform types keep their 5-20 cm / 10-40 cm curricula."
+  ]
+}

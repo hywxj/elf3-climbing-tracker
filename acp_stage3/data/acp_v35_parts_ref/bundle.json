@@ -1,0 +1,78 @@
+{
+ "source": "logs/elf3_parts_repair_support8_smooth/elf3_qpos.npz",
+ "robot": "elf3",
+ "frames": 739,
+ "fps": 50.0,
+ "joint_names": [
+  "waist_y_joint",
+  "waist_x_joint",
+  "waist_z_joint",
+  "l_hip_y_joint",
+  "l_hip_x_joint",
+  "l_hip_z_joint",
+  "l_knee_y_joint",
+  "l_ankle_y_joint",
+  "l_ankle_x_joint",
+  "r_hip_y_joint",
+  "r_hip_x_joint",
+  "r_hip_z_joint",
+  "r_knee_y_joint",
+  "r_ankle_y_joint",
+  "r_ankle_x_joint",
+  "l_shoulder_y_joint",
+  "l_shoulder_x_joint",
+  "l_shoulder_z_joint",
+  "l_elbow_y_joint",
+  "l_wrist_x_joint",
+  "l_wrist_y_joint",
+  "l_wrist_z_joint",
+  "r_shoulder_y_joint",
+  "r_shoulder_x_joint",
+  "r_shoulder_z_joint",
+  "r_elbow_y_joint",
+  "r_wrist_x_joint",
+  "r_wrist_y_joint",
+  "r_wrist_z_joint"
+ ],
+ "terrain": {
+  "entry": {
+   "center": [
+    0.25,
+    0.0,
+    0.2
+   ],
+   "full": [
+    2.5,
+    1.2,
+    0.4
+   ],
+   "top": 0.4
+  },
+  "high": {
+   "center": [
+    2.25,
+    0.0,
+    0.7
+   ],
+   "full": [
+    1.5,
+    1.2,
+    0.6
+   ],
+   "top": 1.0
+  },
+  "exit": {
+   "center": [
+    4.4,
+    0.0,
+    0.2
+   ],
+   "full": [
+    2.8,
+    1.2,
+    0.4
+   ],
+   "top": 0.4
+  }
+ }
+}

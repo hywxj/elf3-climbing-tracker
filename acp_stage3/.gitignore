@@ -1,0 +1,3 @@
+# The repaired reference clips are small and part of the reproduction data.
+!data/acp_v35_parts_ref/**/*.npz
+!data/acp_v35_parts_ref_contacts/**/*.npz
