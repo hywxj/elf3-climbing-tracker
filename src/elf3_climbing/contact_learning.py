@@ -169,7 +169,7 @@ def _project_support(sites, centers, half, quat):
     return points
 
 
-def _episode_batches(path, edge=False, point=False):
+def _episode_batches(path, edge=False, point=False, stop_after_knee=False):
     with np.load(path, allow_pickle=False) as pack:
         raw = {
             k: pack[k]
@@ -302,15 +302,20 @@ def _episode_batches(path, edge=False, point=False):
             # Group exact or numerically identical replica rollouts on the same side of the split.
             series = np.c_[poses[idx], action[idx].numpy()]
             fingerprint = hashlib.sha256(np.round(series, 3).astype("<f4").tobytes()).hexdigest()
+            training_rows = len(idx)
+            if stop_after_knee and "post_knee_hold_steps" in pack:
+                completed = np.flatnonzero(pack["post_knee_hold_steps"][idx] * dt >= .50 - 1e-6)
+                if len(completed):
+                    training_rows = int(completed[0]) + 1
             batches.append(
                 (
                     episode_source,
                     fingerprint,
-                    (episode_obs, action[idx], mask, local),
+                    tuple(column[:training_rows] for column in (episode_obs, action[idx], mask, local)),
                     {
                         "source": episode_source,
                         "episode": int(eps),
-                        "frames": len(idx),
+                        "frames": training_rows,
                         "dt": dt,
                         "points": point_method,
                         "events": [(int(steps[measured[i]]), name) for i, name in events],
@@ -321,7 +326,7 @@ def _episode_batches(path, edge=False, point=False):
         return names, nominal, batches
 
 
-def load_examples(paths, seed=42, edge=False, point=False):
+def load_examples(paths, seed=42, edge=False, point=False, stop_after_knee=False):
     """Return training/held-out episode batches; singleton-source episodes stay in training."""
     if isinstance(paths, (str, Path)):
         paths = [paths]
@@ -329,7 +334,7 @@ def load_examples(paths, seed=42, edge=False, point=False):
     metadata = []
     contract = None
     for path in paths:
-        names, nominal, items = _episode_batches(path, edge=edge, point=point)
+        names, nominal, items = _episode_batches(path, edge=edge, point=point, stop_after_knee=stop_after_knee)
         if contract is None:
             contract = (names, nominal)
         if names != contract[0] or not np.allclose(nominal, contract[1], atol=1e-5):

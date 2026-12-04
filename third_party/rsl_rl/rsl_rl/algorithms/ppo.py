@@ -201,6 +201,7 @@ class PPO:
         mean_value_loss = 0
         mean_surrogate_loss = 0
         mean_entropy = 0
+        kl_sum = torch.zeros((), device=self.device)
         # -- RND loss
         if self.rnd:
             mean_rnd_loss = 0
@@ -317,7 +318,10 @@ class PPO:
                         param_group["lr"] = self.learning_rate
 
             # Surrogate loss
-            ratio = torch.exp(actions_log_prob_batch - torch.squeeze(old_actions_log_prob_batch))
+            log_ratio = actions_log_prob_batch - torch.squeeze(old_actions_log_prob_batch)
+            ratio = log_ratio.exp()
+            with torch.no_grad():
+                kl_sum += (ratio[:original_batch_size] - 1. - log_ratio[:original_batch_size]).mean()
             surrogate = -torch.squeeze(advantages_batch) * ratio
             surrogate_clipped = -torch.squeeze(advantages_batch) * torch.clamp(
                 ratio, 1.0 - self.clip_param, 1.0 + self.clip_param
@@ -432,6 +436,7 @@ class PPO:
             "value_function": mean_value_loss,
             "surrogate": mean_surrogate_loss,
             "entropy": mean_entropy,
+            "ppo_sample_kl": kl_sum.item() / num_updates,
         }
         if self.rnd:
             loss_dict["rnd"] = mean_rnd_loss

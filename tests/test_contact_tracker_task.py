@@ -6,6 +6,7 @@ from elf3_climbing.contact_tracker_task import (
     ContactMilestones,
     FrontApproach,
     accepted_knee,
+    accepted_up_knees,
     direct_joint_targets,
     ground_reset_offsets,
 )
@@ -129,6 +130,26 @@ class ContactTrackerTaskTests(unittest.TestCase):
         self.assertFalse(task.braced[0])
         self.assertTrue(task.braced[1])
         self.assertEqual(int(task.hold[0]), 0)
+
+    def test_either_knee_must_bear_real_load_and_hold_on_the_same_side(self):
+        knee_top = torch.tensor([[65., 0.], [0., 65.], [35., 35.]])
+        patch = knee_top > 0
+        metrics = dict(knee_supported_by_side=patch, knee_top_load_by_side_N=knee_top,
+                       knee_off_patch_by_side_N=torch.zeros_like(knee_top), foot_ground_load_N=torch.zeros_like(knee_top),
+                       min_foot_clearance_m=torch.full((3,), .05), wrist_forbidden=torch.zeros(3, dtype=torch.bool))
+        accepted = accepted_up_knees(metrics, torch.full_like(knee_top, .03), torch.full((3,), 380.))
+        self.assertEqual(accepted.tolist(), [[True, False], [False, True], [False, False]])
+        task = ContactMilestones(3, "cpu", .02)
+        task.airborne.fill_(True)
+        no = torch.zeros(3, dtype=torch.bool)
+        distance = torch.zeros(3)
+        for i in range(14):
+            knee, _ = task.update(no, distance, no, no, no, accepted if i % 2 else accepted.flip(1), no)
+            self.assertFalse(knee.any())
+        for _ in range(10):
+            knee, success = task.update(no, distance, no, no, no, accepted, no)
+        self.assertEqual(knee.tolist(), [True, True, False])
+        self.assertFalse(success.any())
 
     def test_full_credit_requires_a_push_after_the_qualified_approach(self):
         task = ContactMilestones(1, "cpu", 0.02)

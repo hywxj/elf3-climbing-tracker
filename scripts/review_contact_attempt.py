@@ -21,14 +21,36 @@ def main():
     p.add_argument(
         "--episode", type=int, help="Select a physical episode from an offline example pack"
     )
+    p.add_argument("--lane", type=int, help="Select a recorded lane from a traversal evaluation")
     p.add_argument(
         "--model", type=Path, default=OUTPUT / "mount_070_ground_to_steady_rise_20261123/model.xml"
     )
     args = p.parse_args()
+    terrain = None
     with np.load(args.trace, allow_pickle=False) as data:
         poses, joints = data["root_pose"], data["joint_pos"]
         names = data["joint_names"]
-        if args.episode is None:
+        if "lane_ids" in data:
+            lane = int(data["lane_ids"][0]) if args.lane is None else args.lane
+            lanes = np.flatnonzero(data["lane_ids"] == lane)
+            if not len(lanes):
+                p.error("Lane missing from traversal trace")
+            i = lanes[0]
+            length = int(data["lengths"][i])
+            poses, joints = poses[:length, i], joints[:length, i]
+            dt = float(data["step_dt"])
+            ts = (np.arange(length) + 1) * dt
+            down = str(data["task"]) == "down"
+            load = data["ground_foot_n" if down else "deck_foot_n"][:length, i].sum(1)
+            quantity = "地面双足载荷" if down else "台顶双足载荷"
+            direction = "下台" if down else "上台"
+            if not down:
+                direction = {"low": "台上局部恢复", "knee": "膝撑起身"}.get(str(data["start"]), direction)
+            verdict = "完成" if data["accepted"][i] else "未完成"
+            title = f"PhysX {direction}回放 · {verdict}"
+            terrain = [data[k] for k in ("terrain_box_centers_w", "terrain_box_quat_wxyz",
+                                         "terrain_box_half_sizes")]
+        elif args.episode is None:
             metrics = dict(zip(data["metric_names"], data["metrics"].T, strict=True))
             dt, lane = float(data["dt"]), int(data["lane"])
             ts = (np.arange(len(poses)) + 1) * dt
@@ -37,6 +59,7 @@ def main():
                 "start" in data and data["start"].item() == "archived_knee_start"
             ) or args.trace.stem.startswith("knee_seed_")
             title = "统一策略 · 扶台起步局部复测" if local else "统一策略 · Isaac 地面复测"
+            quantity = "右膝台面载荷"
         else:
             mask = data["episode_id"] == args.episode
             if not mask.any():
@@ -46,14 +69,22 @@ def main():
             ts = data["step"][mask] * dt
             load = data["student_contact_force"][mask, 7]
             title = "离线教师示范 · Isaac 实际姿态"
+            quantity = "右膝台面载荷"
     document = ET.parse(args.model)
     document.find("compiler").set("meshdir", str(args.model.parent / "meshes"))
+    if terrain is not None:
+        for i, (center, quat, half) in enumerate(zip(*terrain)):
+            geom = document.find(f"./worldbody/geom[@name='preview_box_{i}']")
+            for attr, values in (("pos", center), ("quat", quat), ("size", half)):
+                geom.set(attr, " ".join(map(str, values)))
     model = mujoco.MjModel.from_xml_string(ET.tostring(document.getroot(), encoding="unicode"))
     addr = [model.jnt_qposadr[model.joint(str(name)).id] for name in names]
     state = mujoco.MjData(model)
     camera = mujoco.MjvCamera()
     camera.lookat[:] = [-1.0, -0.08, 0.66]
     camera.distance, camera.azimuth, camera.elevation = 2.95, 79, -11
+    if terrain is not None:
+        camera.lookat[:] = np.mean(poses[:min(len(poses), 100), :3], axis=0)
     option = mujoco.MjvOption()
     option.geomgroup[3:] = 0
     option.sitegroup[:] = 0
@@ -90,7 +121,7 @@ def main():
                     frame.paste(Image.fromarray(renderer.render()), (0, 48))
                     ImageDraw.Draw(frame).text(
                         (12, 12),
-                        f"{title}  |  {t:.2f} s  |  右膝台面载荷 {load[i]:.0f} N",
+                        f"{title}  |  {t:.2f} s  |  {quantity} {load[i]:.0f} N",
                         fill="#203e40",
                         font=font,
                     )
@@ -106,7 +137,7 @@ def main():
             draw = ImageDraw.Draw(sheet)
             draw.text(
                 (8, 4),
-                f"{title}  |  环境 {lane}  |  右膝台面载荷（N）",
+                f"{title}  |  环境 {lane}  |  {quantity}（N）",
                 fill="#203e40",
                 font=font,
             )

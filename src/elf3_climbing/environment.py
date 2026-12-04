@@ -102,8 +102,12 @@ class TrackerCfg(DirectRLEnvCfg):
 
 
 class TrackerEnv(DirectRLEnv):
+    def _configure_reference_geometry(self):
+        pass
+
     def __init__(self, cfg, **kwargs):
         self.reference_np, self.reference_manifest = read_pack(cfg.reference_path)
+        self._configure_reference_geometry()
         self.balance_only = cfg.segment == "balance"
         self.knee_entry = cfg.segment == "knee_entry"
         self.task_report = {"task": cfg.segment, "flip_required": True}
@@ -389,8 +393,10 @@ class TrackerEnv(DirectRLEnv):
         if self.knee_entry:
             bodies += ["l_wrist_y_link", "r_wrist_y_link", "l_wrist_z_link", "r_wrist_z_link"]
         for body in dict.fromkeys(bodies):
-            detailed_contacts = self.knee_entry and (self.cfg.knee_wrist_contact in ("tabletop", "tabletop-touch") or body in (
-                "l_wrist_x_link", "r_wrist_x_link", "r_knee_y_link", "l_ankle_x_link", "r_ankle_x_link"))
+            detailed_contacts = (
+                self.knee_entry and (self.cfg.knee_wrist_contact in ("tabletop", "tabletop-touch") or body in (
+                    "l_wrist_x_link", "r_wrist_x_link", "r_knee_y_link", "l_ankle_x_link", "r_ankle_x_link"))
+            )
             self.support_sensors[body] = ContactSensor(
                 ContactSensorCfg(
                     prim_path="/World/envs/env_.*/Robot/" + body,

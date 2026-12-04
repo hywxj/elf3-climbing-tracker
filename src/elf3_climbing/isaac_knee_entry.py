@@ -187,7 +187,7 @@ class KneeContacts:
                 d.body_com_lin_vel_w[:, body], d.body_com_ang_vel_w[:, body], direction))
         return tuple(torch.stack(values, dim=1) for values in zip(*patches))
 
-    def measure(self, i, feet, *, require_reference_goal=True, recover_supported_lift=False):
+    def measure(self, i, feet, *, require_reference_goal=True, recover_supported_lift=False, either_knee=False):
         e = self.env
         # A toe brush can break the instantaneous flight bit. Recovery requires a
         # previous physical launch, another clear rising sample, and bilateral arm support.
@@ -195,6 +195,10 @@ class KneeContacts:
         arms = torch.stack([self.surface_loads(name)[0] for name in self.arm_names], dim=1)
         sites = e.site_positions()
         right_patch, other_right = self.surface_loads(self.knee_names[1], sites[:, 7])
+        if either_knee:
+            left_patch, other_left = self.surface_loads(self.knee_names[0], sites[:, 6])
+            knee_top = torch.stack((left_patch, right_patch), dim=1)
+            knee_off_patch = torch.stack((other_left, other_right), dim=1)
         knees = self.loads(self.knee_names, self.upper)
         foot_load = self.loads(self.foot_names, self.lower)
         def wrist_vectors(axis):
@@ -260,7 +264,8 @@ class KneeContacts:
         released = (foot_load < 3.0).all(1) & (foot_top < 3.0).all(1)
         # A two-control-step window permits 40 ms between the last double support and release.
         last_stance = self.planted_step if phased else self.support_step
-        eligible = ~wrist_forbidden & (knees[:, 0] < 8)
+        knees_clear = (knees < 8.).all(1) if either_knee else knees[:, 0] < 8.
+        eligible = ~wrist_forbidden & knees_clear
         if not phased:
             eligible &= arms_on & (knees[:, 1] < 8)
         elif recover_supported_lift or forearm_transfer:
@@ -297,6 +302,10 @@ class KneeContacts:
             & ~wrong_knee
             & ~wrist_forbidden
         )
+        if either_knee:
+            by_side = ((self.flight & clear & ~wrist_forbidden)[:, None]
+                       & (knee_top > 8.) & (knee_off_patch <= 8.))
+            supported = by_side.any(1)
         if self.assisted:
             # During the transfer, accept a brief contact-solver gap. A sustained
             # unsupported fall followed by hitting the platform cannot count as a climb.
@@ -348,12 +357,15 @@ class KneeContacts:
             "wrist_support_failure": sustained_wrist,
             "left_knee_early": wrong_knee,
             "right_knee_early": (knees[:, 1] > 8.0) & ~self.flight,
-            "right_knee_supported": supported,
+            "right_knee_supported": supported & by_side[:, 1] if either_knee else supported,
             "takeoff_observed": self.observed.clone(),
             "takeoff_assumed": self.assumed.clone(),
         }
         if wrist_top is not None:
             self.metrics["wrist_tabletop_load_N"] = wrist_top
+        if either_knee:
+            self.metrics.update(knee_top_load_by_side_N=knee_top, knee_off_patch_by_side_N=knee_off_patch,
+                                knee_supported_by_side=by_side & supported[:, None])
         if self.assisted:
             self.metrics.update(push_started=self.pushed_this_episode.clone(),
                                 arm_carry_fraction=carry, knee_bearing=knee_bearing,
@@ -366,4 +378,6 @@ class KneeContacts:
             hip_z = e.robot.data.body_link_pos_w[:, self.hip_ids, 2].mean(dim=1)
             self.metrics["hip_height_above_platform_m"] = hip_z - self.top_heights
             self.metrics["right_knee_inside_edge_m"] = (local_sites[:, 7] - self.trace_edge) @ self.trace_inward
-        return supported, wrong_knee | self.metrics["right_knee_early"] | sustained_wrist
+        premature_knee = ((knees > 8.).any(1) & ~self.flight if either_knee
+                          else wrong_knee | self.metrics["right_knee_early"])
+        return supported, premature_knee | sustained_wrist

@@ -38,14 +38,17 @@ def sample_height_scan(root_pos, root_quat, centers, halves, quats):
     wx = root_pos[:, 0, None, None] + yaw.cos() * x[None, :, None] - yaw.sin() * y[None, None, :]
     wy = root_pos[:, 1, None, None] + yaw.sin() * x[None, :, None] + yaw.cos() * y[None, None, :]
     heights = torch.zeros_like(wx)
+    if centers.ndim == 3:
+        centers, halves, quats = (x.transpose(0, 1) for x in (centers, halves, quats))
     for center, half, quat in zip(centers, halves, quats):
-        cw, cx, cy, cz = quat
+        cw, cx, cy, cz = quat.unbind(-1)
         heading = torch.atan2(2 * (cw * cz + cx * cy), 1 - 2 * (cy * cy + cz * cz))
-        dx, dy = wx - center[0], wy - center[1]
-        inside = ((heading.cos() * dx + heading.sin() * dy).abs() <= half[0]) & (
-            (-heading.sin() * dx + heading.cos() * dy).abs() <= half[1]
-        )
-        heights = torch.where(inside, torch.maximum(heights, center[2] + half[2]), heights)
+        dx, dy = wx - center[..., 0, None, None], wy - center[..., 1, None, None]
+        co, si = heading.cos()[..., None, None], heading.sin()[..., None, None]
+        inside = ((co * dx + si * dy).abs() <= half[..., 0, None, None]) & (
+            (-si * dx + co * dy).abs() <= half[..., 1, None, None])
+        top = (center[..., 2] + half[..., 2])[..., None, None]
+        heights = torch.where(inside, torch.maximum(heights, top), heights)
     return heights - root_pos[:, 2, None, None], torch.ones_like(heights, dtype=torch.bool)
 
 

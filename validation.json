@@ -102,6 +102,591 @@
       "from_start_success_after": 0.0
     }
   },
+  "contact_traversal_12500": {
+    "date": "2026-12-05",
+    "source_checkpoints": {
+      "student_12500": {
+        "run": "traversal_stage1_lidar_20261204_195643",
+        "file": "checkpoint_12500.pt",
+        "sha256": "d08a44e5b98a54fb0a4a22f54ab496b2eafe8bacac46979d303b0f84e6c20ebc"
+      },
+      "teacher_12000": {
+        "run": "traversal_up060_20261204_152748",
+        "file": "checkpoint_12000.pt"
+      }
+    },
+    "platform_height_m": 0.6,
+    "platform_width_m": 1.2,
+    "fixed_seed": 7241,
+    "fixed_episodes_per_start": 32,
+    "episode_limit_s": 12,
+    "training": {
+      "num_envs": 2048,
+      "rollout_steps": 32,
+      "ppo_updates_per_comparison": 250,
+      "historical_bc_updates_per_ppo": 8,
+      "lidar_pair_weight": 0.35,
+      "geometry_rehearsal_fraction": 0.75,
+      "hold_s_for_complete_climb": 1.0
+    },
+    "assessment_observations": "simulated LiDAR and FK contact estimates",
+    "baseline_12500": {
+      "ground": {
+        "walked_to_edge": 3,
+        "bilateral_braced": 12,
+        "push_observed": 8,
+        "takeoff_observed": 0,
+        "right_knee_patch_touched": 0,
+        "success_first": 0,
+        "success_both": 0,
+        "success": 0,
+        "unsafe_collision": 8,
+        "terminated": 32
+      },
+      "brace": {
+        "walked_to_edge": 0,
+        "bilateral_braced": 32,
+        "push_observed": 31,
+        "takeoff_observed": 0,
+        "right_knee_patch_touched": 0,
+        "success_first": 0,
+        "success_both": 0,
+        "success": 0,
+        "unsafe_collision": 7,
+        "terminated": 32
+      },
+      "knee": {
+        "walked_to_edge": 0,
+        "bilateral_braced": 20,
+        "push_observed": 16,
+        "takeoff_observed": 0,
+        "right_knee_patch_touched": 32,
+        "success_first": 0,
+        "success_both": 0,
+        "success": 0,
+        "unsafe_collision": 12,
+        "terminated": 13
+      },
+      "near": {
+        "walked_to_edge": 0,
+        "bilateral_braced": 26,
+        "push_observed": 18,
+        "takeoff_observed": 0,
+        "right_knee_patch_touched": 32,
+        "success_first": 0,
+        "success_both": 0,
+        "success": 0,
+        "unsafe_collision": 10,
+        "terminated": 12
+      }
+    },
+    "training_comparisons": {
+      "legacy": {
+        "run": "traversal_stage1_lidar_20261204_195643",
+        "iteration": 12750,
+        "lift_origin": "legacy",
+        "drive_reward": "product",
+        "lidar_pairing_starts": "ground",
+        "teacher_iteration": 12000,
+        "fixed_counts": {
+          "ground": {
+            "walked_to_edge": 6,
+            "bilateral_braced": 6,
+            "push_observed": 3,
+            "takeoff_observed": 0,
+            "right_knee_patch_touched": 0,
+            "success_first": 0,
+            "success_both": 0,
+            "success": 0,
+            "unsafe_collision": 6,
+            "terminated": 30
+          },
+          "brace": {
+            "walked_to_edge": 0,
+            "bilateral_braced": 32,
+            "push_observed": 31,
+            "takeoff_observed": 0,
+            "right_knee_patch_touched": 0,
+            "success_first": 0,
+            "success_both": 0,
+            "success": 0,
+            "unsafe_collision": 3,
+            "terminated": 32
+          },
+          "knee": {
+            "walked_to_edge": 0,
+            "bilateral_braced": 18,
+            "push_observed": 17,
+            "takeoff_observed": 0,
+            "right_knee_patch_touched": 32,
+            "success_first": 0,
+            "success_both": 0,
+            "success": 0,
+            "unsafe_collision": 14,
+            "terminated": 15
+          },
+          "near": {
+            "walked_to_edge": 0,
+            "bilateral_braced": 22,
+            "push_observed": 22,
+            "takeoff_observed": 0,
+            "right_knee_patch_touched": 32,
+            "success_first": 0,
+            "success_both": 0,
+            "success": 0,
+            "unsafe_collision": 11,
+            "terminated": 13
+          }
+        }
+      },
+      "p0_c": {
+        "run": "repair_12500_p0_c",
+        "iteration": 12750,
+        "lift_origin": "measured",
+        "drive_reward": "product",
+        "lidar_pairing_starts": "ground",
+        "teacher_iteration": 12000,
+        "fixed_counts": {
+          "ground": {
+            "walked_to_edge": 6,
+            "bilateral_braced": 7,
+            "push_observed": 6,
+            "lift_single": 0,
+            "takeoff_observed": 0,
+            "right_knee_patch_touched": 0,
+            "success_first": 0,
+            "success_both": 0,
+            "success": 0,
+            "unsafe_collision": 4,
+            "terminated": 31
+          },
+          "brace": {
+            "walked_to_edge": 0,
+            "bilateral_braced": 32,
+            "push_observed": 29,
+            "lift_single": 0,
+            "takeoff_observed": 0,
+            "right_knee_patch_touched": 0,
+            "success_first": 0,
+            "success_both": 0,
+            "success": 0,
+            "unsafe_collision": 9,
+            "terminated": 31
+          },
+          "knee": {
+            "walked_to_edge": 0,
+            "bilateral_braced": 21,
+            "push_observed": 21,
+            "lift_single": 0,
+            "takeoff_observed": 0,
+            "right_knee_patch_touched": 32,
+            "success_first": 0,
+            "success_both": 0,
+            "success": 0,
+            "unsafe_collision": 11,
+            "terminated": 12
+          },
+          "near": {
+            "walked_to_edge": 0,
+            "bilateral_braced": 19,
+            "push_observed": 19,
+            "lift_single": 0,
+            "takeoff_observed": 0,
+            "right_knee_patch_touched": 32,
+            "success_first": 0,
+            "success_both": 0,
+            "success": 0,
+            "unsafe_collision": 14,
+            "terminated": 15
+          }
+        }
+      },
+      "p0_a": {
+        "run": "repair_12500_p0_a",
+        "iteration": 12750,
+        "lift_origin": "measured",
+        "drive_reward": "weighted",
+        "lidar_pairing_starts": "ground",
+        "teacher_iteration": 12000,
+        "fixed_counts": {
+          "ground": {
+            "walked_to_edge": 16,
+            "bilateral_braced": 16,
+            "push_observed": 8,
+            "lift_single": 0,
+            "takeoff_observed": 0,
+            "right_knee_patch_touched": 0,
+            "success_first": 0,
+            "success_both": 0,
+            "success": 0,
+            "unsafe_collision": 6,
+            "terminated": 30
+          },
+          "brace": {
+            "walked_to_edge": 0,
+            "bilateral_braced": 32,
+            "push_observed": 30,
+            "lift_single": 0,
+            "takeoff_observed": 0,
+            "right_knee_patch_touched": 0,
+            "success_first": 0,
+            "success_both": 0,
+            "success": 0,
+            "unsafe_collision": 3,
+            "terminated": 32
+          },
+          "knee": {
+            "walked_to_edge": 0,
+            "bilateral_braced": 12,
+            "push_observed": 12,
+            "lift_single": 0,
+            "takeoff_observed": 0,
+            "right_knee_patch_touched": 32,
+            "success_first": 0,
+            "success_both": 0,
+            "success": 0,
+            "unsafe_collision": 18,
+            "terminated": 20
+          },
+          "near": {
+            "walked_to_edge": 0,
+            "bilateral_braced": 11,
+            "push_observed": 8,
+            "lift_single": 0,
+            "takeoff_observed": 0,
+            "right_knee_patch_touched": 32,
+            "success_first": 0,
+            "success_both": 0,
+            "success": 0,
+            "unsafe_collision": 21,
+            "terminated": 22
+          }
+        }
+      },
+      "brace_pairing": {
+        "run": "repair_12500_brace_distill",
+        "iteration": 12750,
+        "lift_origin": "measured",
+        "drive_reward": "weighted",
+        "lidar_pairing_starts": "ground-brace",
+        "teacher_iteration": 12000,
+        "fixed_counts": {
+          "ground": {
+            "walked_to_edge": 9,
+            "bilateral_braced": 13,
+            "push_observed": 10,
+            "lift_single": 0,
+            "takeoff_observed": 0,
+            "right_knee_patch_touched": 0,
+            "success_first": 0,
+            "success_both": 0,
+            "success": 0,
+            "unsafe_collision": 5,
+            "terminated": 31
+          },
+          "brace": {
+            "walked_to_edge": 0,
+            "bilateral_braced": 32,
+            "push_observed": 30,
+            "lift_single": 0,
+            "takeoff_observed": 0,
+            "right_knee_patch_touched": 0,
+            "success_first": 0,
+            "success_both": 0,
+            "success": 0,
+            "unsafe_collision": 5,
+            "terminated": 31
+          },
+          "knee": {
+            "walked_to_edge": 0,
+            "bilateral_braced": 17,
+            "push_observed": 17,
+            "lift_single": 0,
+            "takeoff_observed": 0,
+            "right_knee_patch_touched": 32,
+            "success_first": 0,
+            "success_both": 0,
+            "success": 0,
+            "unsafe_collision": 14,
+            "terminated": 15
+          },
+          "near": {
+            "walked_to_edge": 0,
+            "bilateral_braced": 24,
+            "push_observed": 21,
+            "lift_single": 0,
+            "takeoff_observed": 0,
+            "right_knee_patch_touched": 32,
+            "success_first": 0,
+            "success_both": 0,
+            "success": 0,
+            "unsafe_collision": 10,
+            "terminated": 11
+          }
+        }
+      },
+      "teacher_12500": {
+        "run": "repair_12500_teacher12500",
+        "iteration": 12750,
+        "lift_origin": "measured",
+        "drive_reward": "weighted",
+        "lidar_pairing_starts": "ground-brace",
+        "teacher_iteration": 12500,
+        "fixed_counts": {
+          "ground": {
+            "walked_to_edge": 15,
+            "bilateral_braced": 18,
+            "push_observed": 9,
+            "lift_single": 0,
+            "takeoff_observed": 0,
+            "right_knee_patch_touched": 0,
+            "success_first": 0,
+            "success_both": 0,
+            "success": 0,
+            "unsafe_collision": 2,
+            "terminated": 30
+          },
+          "brace": {
+            "walked_to_edge": 0,
+            "bilateral_braced": 31,
+            "push_observed": 30,
+            "lift_single": 0,
+            "takeoff_observed": 0,
+            "right_knee_patch_touched": 0,
+            "success_first": 0,
+            "success_both": 0,
+            "success": 0,
+            "unsafe_collision": 6,
+            "terminated": 31
+          },
+          "knee": {
+            "walked_to_edge": 0,
+            "bilateral_braced": 14,
+            "push_observed": 10,
+            "lift_single": 0,
+            "takeoff_observed": 0,
+            "right_knee_patch_touched": 32,
+            "success_first": 0,
+            "success_both": 0,
+            "success": 0,
+            "unsafe_collision": 17,
+            "terminated": 18
+          },
+          "near": {
+            "walked_to_edge": 0,
+            "bilateral_braced": 16,
+            "push_observed": 10,
+            "lift_single": 0,
+            "takeoff_observed": 0,
+            "right_knee_patch_touched": 32,
+            "success_first": 0,
+            "success_both": 0,
+            "success": 0,
+            "unsafe_collision": 18,
+            "terminated": 19
+          }
+        }
+      }
+    },
+    "perception_cpu_brace_12500": {
+      "lidar_estimated_contacts": {
+        "walked_to_edge": 0,
+        "bilateral_braced": 32,
+        "push_observed": 30,
+        "takeoff_observed": 0,
+        "right_knee_patch_touched": 0,
+        "success_first": 0,
+        "success_both": 0,
+        "success": 0,
+        "unsafe_collision": 6,
+        "terminated": 32
+      },
+      "lidar_measured_contacts": {
+        "walked_to_edge": 0,
+        "bilateral_braced": 32,
+        "push_observed": 30,
+        "lift_single": 0,
+        "takeoff_observed": 0,
+        "right_knee_patch_touched": 0,
+        "success_first": 0,
+        "success_both": 0,
+        "success": 0,
+        "unsafe_collision": 5,
+        "terminated": 32
+      },
+      "geometry_estimated_contacts": {
+        "walked_to_edge": 0,
+        "bilateral_braced": 32,
+        "push_observed": 29,
+        "lift_single": 1,
+        "takeoff_observed": 1,
+        "right_knee_patch_touched": 2,
+        "success_first": 0,
+        "success_both": 0,
+        "success": 0,
+        "unsafe_collision": 13,
+        "terminated": 31
+      },
+      "geometry_measured_contacts": {
+        "walked_to_edge": 0,
+        "bilateral_braced": 31,
+        "push_observed": 29,
+        "lift_single": 1,
+        "takeoff_observed": 23,
+        "right_knee_patch_touched": 11,
+        "success_first": 0,
+        "success_both": 0,
+        "success": 0,
+        "unsafe_collision": 18,
+        "terminated": 25
+      }
+    },
+    "p0_b_cpu_replay_12750": {
+      "legacy": {
+        "brace": {
+          "walked_to_edge": 0,
+          "bilateral_braced": 32,
+          "push_observed": 29,
+          "lift_single": 0,
+          "takeoff_observed": 0,
+          "right_knee_patch_touched": 0,
+          "success_first": 0,
+          "success_both": 0,
+          "success": 0,
+          "unsafe_collision": 6,
+          "terminated": 31
+        },
+        "knee": {
+          "walked_to_edge": 0,
+          "bilateral_braced": 17,
+          "push_observed": 15,
+          "lift_single": 0,
+          "takeoff_observed": 0,
+          "right_knee_patch_touched": 32,
+          "success_first": 0,
+          "success_both": 0,
+          "success": 0,
+          "unsafe_collision": 15,
+          "terminated": 16
+        }
+      },
+      "staged": {
+        "brace": {
+          "walked_to_edge": 0,
+          "bilateral_braced": 32,
+          "push_observed": 29,
+          "lift_single": 0,
+          "takeoff_observed": 0,
+          "right_knee_patch_touched": 0,
+          "success_first": 0,
+          "success_both": 0,
+          "success": 0,
+          "unsafe_collision": 6,
+          "terminated": 31
+        },
+        "knee": {
+          "walked_to_edge": 0,
+          "bilateral_braced": 17,
+          "push_observed": 15,
+          "lift_single": 0,
+          "takeoff_observed": 0,
+          "right_knee_patch_touched": 32,
+          "success_first": 0,
+          "success_both": 0,
+          "success": 0,
+          "unsafe_collision": 15,
+          "terminated": 16
+        }
+      }
+    },
+    "p2_cpu_near_12750": {
+      "legacy": {
+        "walked_to_edge": 0,
+        "bilateral_braced": 15,
+        "push_observed": 14,
+        "lift_single": 0,
+        "takeoff_observed": 0,
+        "right_knee_patch_touched": 32,
+        "success_first": 0,
+        "success_both": 0,
+        "success": 0,
+        "unsafe_collision": 17,
+        "terminated": 17
+      },
+      "graded": {
+        "walked_to_edge": 0,
+        "bilateral_braced": 15,
+        "push_observed": 14,
+        "lift_single": 0,
+        "takeoff_observed": 0,
+        "right_knee_patch_touched": 32,
+        "success_first": 0,
+        "success_both": 0,
+        "success": 0,
+        "unsafe_collision": 17,
+        "terminated": 17
+      }
+    },
+    "p3_cpu_either_knee_12500": {
+      "walked_to_edge": 0,
+      "bilateral_braced": 31,
+      "push_observed": 29,
+      "lift_single": 1,
+      "takeoff_observed": 23,
+      "right_knee_patch_touched": 11,
+      "success_first": 0,
+      "success_both": 0,
+      "success": 0,
+      "unsafe_collision": 18,
+      "terminated": 25
+    },
+    "published_checkpoints": {
+      "release_tag": "climbing-stage1-12750-20261205",
+      "checksums_file": "SHA256SUMS",
+      "assets": [
+        {
+          "file": "brace-pairing-12750.pt",
+          "bytes": 7381169,
+          "sha256": "04456f873d35b6c9431fe30538f5f10681e0f3cd981212bdfbdc3da87d611fb7"
+        },
+        {
+          "file": "contact-baseline-09500.pt",
+          "bytes": 7225457,
+          "sha256": "1888ba398ae6b6a9aa175986d054a83e6259ecbede3cc1dd55b0507ebc9d84d5"
+        },
+        {
+          "file": "frozen-teacher-12000.pt",
+          "bytes": 7376177,
+          "sha256": "bb94db599a8f3670f69539461c1f80d85cf536e972d7fb6d4072c63ab4893371"
+        },
+        {
+          "file": "legacy-control-12750.pt",
+          "bytes": 7380273,
+          "sha256": "6673e49fc2f864a874134b906194e76df89cd446da1ae958b6adc1c96d65e44c"
+        },
+        {
+          "file": "p0-a-weighted-drive-12750.pt",
+          "bytes": 7380977,
+          "sha256": "4eee4b5ba739bbb328db4671c4cd59695e9977ded5db788a75bb0485a11d37d4"
+        },
+        {
+          "file": "p0-c-measured-lift-12750.pt",
+          "bytes": 7380977,
+          "sha256": "3902250c3ace2e3b1db3b8d1fafc2a7eef598da6e437f12bdadc10c763f312c4"
+        },
+        {
+          "file": "stage1-source-12500.pt",
+          "bytes": 7380273,
+          "sha256": "d08a44e5b98a54fb0a4a22f54ab496b2eafe8bacac46979d303b0f84e6c20ebc"
+        },
+        {
+          "file": "teacher-12500-12750.pt",
+          "bytes": 7381169,
+          "sha256": "69699f81026394a08933cbe4f2ea478c55a0438fbc6eedb88e21675e44115131"
+        }
+      ]
+    }
+  },
   "current_limits": {
     "official_forearm_policy_in_isaac_lab": "NOT IMPLEMENTED",
     "dynamic_knee_mount": "NOT RUN",

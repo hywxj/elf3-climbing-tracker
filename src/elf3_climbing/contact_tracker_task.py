@@ -87,6 +87,7 @@ class ContactMilestones:
         self.push_observed = self.braced.clone()
         self.pushed_after_walk = self.braced.clone()
         self.airborne = self.braced.clone()
+        self.side_hold = self.hold.new_zeros((count, 2))
 
     def reset(self, ids):
         for value in (
@@ -98,6 +99,7 @@ class ContactMilestones:
             self.push_observed,
             self.pushed_after_walk,
             self.airborne,
+            self.side_hold,
         ):
             value[ids] = 0
 
@@ -116,7 +118,11 @@ class ContactMilestones:
         self.push_observed |= self.braced & pushed
         self.pushed_after_walk |= self.walked_to_edge & pushed
         self.airborne |= self.push_observed & airborne
-        self.hold.copy_(torch.where(self.airborne & knee_contact, self.hold + 1, 0))
+        if knee_contact.ndim == 2:
+            self.side_hold.copy_(torch.where(self.airborne[:, None] & knee_contact, self.side_hold + 1, 0))
+            self.hold.copy_(self.side_hold.amax(1))
+        else:
+            self.hold.copy_(torch.where(self.airborne & knee_contact, self.hold + 1, 0))
         knee = self.hold >= self.hold_steps
         return knee, ground_start & self.pushed_after_walk & knee
 
@@ -134,3 +140,13 @@ def accepted_knee(metrics, floor_load, footprint_margin, body_weight):
         & (metrics["min_foot_clearance_m"] > 0.01)
         & (floor_load < 3).all(1)
     )
+
+
+def accepted_up_knees(metrics, footprint_margin, body_weight):
+    """Require the same measured knee contact on the left and right sides."""
+    feet_clear = ((metrics["foot_ground_load_N"] < 3.).all(1)
+                  & (metrics["min_foot_clearance_m"] > .01))
+    return (metrics["knee_supported_by_side"] & (footprint_margin >= 0)
+            & (metrics["knee_top_load_by_side_N"] >= .15 * body_weight[:, None])
+            & (metrics["knee_off_patch_by_side_N"] <= 8.)
+            & (feet_clear & ~metrics["wrist_forbidden"])[:, None])

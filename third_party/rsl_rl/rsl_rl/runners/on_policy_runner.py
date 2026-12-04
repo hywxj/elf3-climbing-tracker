@@ -147,7 +147,8 @@ class OnPolicyRunner:
         self.git_status_repos = [rsl_rl.__file__]
 
     def learn(self, num_learning_iterations: int, init_at_random_ep_len: bool = False, *,
-              checkpoint_callback: Callable[[int], None] | None = None):  # noqa: C901
+              checkpoint_callback: Callable[[int], None] | None = None,
+              update_callback: Callable[[], dict[str, float]] | None = None):  # noqa: C901
         # initialize writer
         if self.log_dir is not None and self.writer is None and not self.disable_logs:
             # Launch either Tensorboard or Neptune & Tensorboard summary writer(s), default: Tensorboard.
@@ -276,6 +277,8 @@ class OnPolicyRunner:
 
             # update policy
             loss_dict = self.alg.update()
+            if update_callback is not None:
+                loss_dict.update(update_callback())
 
             stop = time.time()
             learn_time = stop - start

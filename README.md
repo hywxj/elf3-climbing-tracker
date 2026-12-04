@@ -2,13 +2,13 @@
 
 [工作区首页与目录](WORKSPACE.md)
 
-当前 Isaac Lab 主线训练一个 29 自由度策略，让机器人从地面走近 0.70 m 单台、双臂扶台、蹬地，把右膝送上台顶并连续承重 0.50 秒。要查看奖励、启动 1024 个无头环境、复测检查点或导出录像，请打开[接触策略训练说明](docs/contact_training.md)。
+当前 Isaac Lab 主线从 Contact Tracker 第 9500 轮继承 29 关节控制器，先在 0.60 m 高台训练身体前移、收腿和落脚，再衔接台上起身、完整上台和独立下台。[运动引导、训练结果与复现](docs/ELF3_9500_GUIDED_TRAVERSAL_REPORT.md) · [固定场景验证摘要](validation.json)
 
 | 工作内容 | 入口与数据 |
 |---|---|
 | 训练框架、16 项环境奖励、示范学习、评估与回放 | [单策略训练指南](docs/contact_training.md) · [训练脚本](scripts/train_contact_tracker.sh) |
 | **此前的 MuJoCo v4 动作轨迹** | [v4 源文件、预览和回放命令](docs/experiments.md#mujoco-v4)。原动作 424 帧、30 Hz，当前训练采用它派生的 0.70 m、50 Hz 参考包。 |
-| 官方 1 m 前臂支撑、站立翻腕、分段送膝和上台起身 | [历史实验与复现](docs/experiments.md) · [2026-11-20 验证索引](validation.json) |
+| 官方 1 m 前臂支撑、站立翻腕、分段送膝和上台起身 | [历史实验与复现](docs/experiments.md) · [验证索引](validation.json) |
 | 动作重定向与几何检查、官方控制器 | [动作工具](retarget_tools/README.md) · [官方仿真](https://github.com/bxirobotics/bxi_controller_ros2) |
 
 ## 代码位置
@@ -28,13 +28,13 @@
 
 ```bash
 conda activate isaac_sim_env
-cd ~/elf3-climbing-repos/climbing_tracker
+cd ~/elf3-climbing-repos/elf3-climbing-tracker
 python -m pip install -e third_party/rsl_rl --no-deps
 python -m pip install -e '.[test]'
 export ELF3_RUNTIME_ROOT="${ELF3_RUNTIME_ROOT:-$HOME/humanoid_datasheet/datasets/elf3_climbing/runtime_v1}"
 ```
 
-基础模型、夹爪配置和参考动作位于 `$ELF3_RUNTIME_ROOT`。新机器可从私有 Release 获取基础包并校验后解压。复现当前接触策略还需迁移对应的 v4 派生参考包、示范数据和初始化权重，位置见[训练数据与启动命令](docs/contact_training.md#启动复测与回放)。
+基础模型、夹爪配置和参考动作位于 `$ELF3_RUNTIME_ROOT`。新机器可从仓库的 `runtime-v1` Release 获取基础包并校验后解压。复现当前接触策略还需迁移对应的 v4 派生参考包、示范数据和初始化权重，位置见[训练数据与启动命令](docs/contact_training.md#启动复测与回放)。
 
 ```bash
 data_dir="$(dirname "$ELF3_RUNTIME_ROOT")"

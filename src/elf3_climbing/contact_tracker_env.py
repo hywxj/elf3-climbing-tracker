@@ -12,6 +12,7 @@ from .contact_tracker_task import (
     ContactMilestones,
     FrontApproach,
     accepted_knee,
+    accepted_up_knees,
     direct_joint_targets,
     ground_reset_offsets,
 )
@@ -111,11 +112,16 @@ def student_physical_state(env, site_pos, contact_force):
 class ContactTrackerEnv(TrackerEnv):
     """The sole action entry point accepts absolute joint targets relative to the fixed nominal."""
 
-    def __init__(self, cfg, *, edge_observation=False, point_observation=False, **kwargs):
+    def __init__(self, cfg, *, edge_observation=False, point_observation=False, sim_lidar=False,
+                 either_knee=False, **kwargs):
         from .contact_learning import CONTACT_OBS_DIM
 
         self.edge_observation = edge_observation
         self.point_observation = point_observation
+        self.either_knee = either_knee
+        if sim_lidar and not point_observation:
+            raise ValueError("Simulated LiDAR requires point-contact observations")
+        self.contact_lidar = None
         observation_dim = CONTACT_OBS_DIM
         if point_observation:
             from .contact_point_actor import POINT_OBS_DIM
@@ -139,6 +145,14 @@ class ContactTrackerEnv(TrackerEnv):
             from .contact_point_actor import PointHistory
 
             self.point_history = PointHistory(self.num_envs, self.device)
+        if sim_lidar:
+            from .contact_lidar import ContactLidar
+
+            self.contact_lidar = ContactLidar(
+                self.num_envs, self.step_dt,
+                self.ref["terrain_box_centers_w"], self.ref["terrain_box_half_sizes"],
+                self.ref["terrain_box_quat_wxyz"], self.ref["root_pos"], cfg.seed,
+            )
         self.knee_contacts.enable_pose_trace()
         self.body_weight_N = self.knee_contacts.total_mass * abs(cfg.sim.gravity[2])
         from .contact_plan_reward import ContactPlanReward
@@ -187,10 +201,23 @@ class ContactTrackerEnv(TrackerEnv):
         force = torch.where(self.episode_length_buf[:, None] == 0, 0.0, force)
         return student_physical_state(self, sites, force)
 
+    def actor_state(self, raw, lidar):
+        return raw
+
+    def actor_terrain(self, raw, lidar):
+        return lidar
+
     def _get_observations(self):
         from .contact_learning import encode_contact_observation
 
         raw = self.raw_state()
+        lidar = None
+        if self.contact_lidar is not None:
+            lidar = self.contact_lidar.observe(
+                raw["root_pos"], raw["root_quat"], raw["site_pos"], self.common_step_counter
+            )
+        lidar = self.actor_terrain(raw, lidar)
+        raw = self.actor_state(raw, lidar)
         obs = encode_contact_observation(raw, self.nominal_absolute)
         if self.point_observation:
             obs = self.point_history.encode(
@@ -200,6 +227,7 @@ class ContactTrackerEnv(TrackerEnv):
                 self.ref["terrain_box_half_sizes"],
                 self.ref["terrain_box_quat_wxyz"],
                 self.common_step_counter,
+                lidar=lidar,
             )
         elif self.edge_observation:
             from .contact_edge import simulated_edge_features
@@ -214,6 +242,11 @@ class ContactTrackerEnv(TrackerEnv):
             )
             obs = torch.cat((obs, edge), dim=1)
         return {"policy": obs, "critic": obs}
+
+    def reset(self, seed=None, options=None):
+        if seed is not None and self.contact_lidar is not None:
+            self.contact_lidar.generator.manual_seed(seed)
+        return super().reset(seed=seed, options=options)
 
     def _pre_physics_step(self, actions):
         if not torch.isfinite(actions).all():
@@ -250,7 +283,8 @@ class ContactTrackerEnv(TrackerEnv):
         # Use the finished reference index solely for the existing contact calculator's
         # geometry. A physical push at any time is eligible; it need not match a demo clock.
         k.measure(
-            self._sensor_frame, feet, require_reference_goal=False, recover_supported_lift=True
+            self._sensor_frame, feet, require_reference_goal=False, recover_supported_lift=True,
+            either_knee=self.either_knee,
         )
         m = dict(k.metrics)
         foot_load = m["foot_ground_patch_N"]
@@ -275,6 +309,14 @@ class ContactTrackerEnv(TrackerEnv):
             self.ref["terrain_box_half_sizes"][k.upper, :2] - knee_local[:, :2].abs()
         ).amin(1)
         contact = accepted_knee(m, m["foot_ground_load_N"], footprint, self.body_weight_N)
+        if self.either_knee:
+            relative_knees = sites[:, 6:8] - self.ref["terrain_box_centers_w"][k.upper]
+            orientation = platform_quat[:, None].expand(-1, 2, -1)
+            local_knees = quat_apply_inverse(orientation, relative_knees)
+            side_footprint = (self.ref["terrain_box_half_sizes"][k.upper, :2] - local_knees[..., :2].abs()).amin(2)
+            contact = accepted_up_knees(m, side_footprint, self.body_weight_N)
+            m.update(knee_footprint_by_side_m=side_footprint, knee_contact_by_side=contact,
+                     left_knee_patch_touched=m["knee_top_load_by_side_N"][:, 0] > 8.)
         was_braced = self.milestones.braced.clone()
         was_airborne = self.milestones.airborne.clone()
         knee, success = self.milestones.update(
@@ -308,7 +350,7 @@ class ContactTrackerEnv(TrackerEnv):
             right_knee_load_bodyweight=m["right_knee_top_load_N"] / self.body_weight_N,
             knee_footprint_margin_m=footprint,
             knee_hold_s=self.milestones.hold * self.step_dt,
-            knee_contact=contact,
+            knee_contact=contact.any(1) if self.either_knee else contact,
             traj_initial_frame=self.starts.clone(),
             terminated=fallen,
             expired=expired,
@@ -362,6 +404,12 @@ class ContactTrackerEnv(TrackerEnv):
             sites[:, 7, 2] - (self.knee_contacts.top_heights - self.scene.env_origins[:, 2])
         ).abs()
         surface_gap = torch.hypot((-m["knee_footprint_margin_m"]).clamp_min(0), vertical_gap)
+        if self.either_knee:
+            top = self.knee_contacts.top_heights - self.scene.env_origins[:, 2]
+            # The loaded knee marker in the physical demonstrations is about 5.5 cm above the top.
+            height_gap = sites[:, 6:8, 2] - (top + .055)[:, None]
+            horizontal_gap = (.04 - m["knee_footprint_by_side_m"]).clamp_min(0)
+            surface_gap = torch.hypot(horizontal_gap, height_gap).amin(1)
         knee_close = (1 - surface_gap / 0.65).clamp(0, 1)
         approach_complete = self.milestones.walked_to_edge | ~self.ground_start
         walked = ~self.ground_start | (
@@ -376,13 +424,13 @@ class ContactTrackerEnv(TrackerEnv):
             * self.milestones.braced
             * approach_complete
         )
-        transfer = (m["right_knee_load_bodyweight"] / 0.20).clamp(0, 1)
-        transfer *= (
-            self.milestones.airborne
-            & (m["knee_footprint_margin_m"] >= 0)
-            & ~m["wrist_forbidden"]
-            & (m["foot_ground_load_N"] < 3).all(1)
-        )
+        if self.either_knee:
+            inside = (m["knee_footprint_by_side_m"] >= 0) & (m["knee_off_patch_by_side_N"] <= 8.)
+            load_bw = (m["knee_top_load_by_side_N"] * inside).amax(1) / self.body_weight_N
+        else:
+            load_bw = m["right_knee_load_bodyweight"] * (m["knee_footprint_margin_m"] >= 0)
+        transfer = (load_bw / .20).clamp(0, 1)
+        transfer *= (self.milestones.airborne & ~m["wrist_forbidden"] & (m["foot_ground_load_N"] < 3).all(1))
         # After a measured push the arms carry weight as the foot loads diminish.
         # This term is zero for resting, slumping onto the ledge, and falling onto a knee.
         recent_push = (self.ref_steps - self.knee_contacts.push_step) <= round(0.16 / self.step_dt)
@@ -416,7 +464,8 @@ class ContactTrackerEnv(TrackerEnv):
     def _get_rewards(self):
         return self.last_metrics["reward"]
 
-    def load_demonstration_starts(self, paths, *, initial_knee=False, cloning_split_paths=None):
+    def load_demonstration_starts(self, paths, *, initial_knee=False, cloning_split_paths=None,
+                                  holdout_prelaunch=False):
         """Seed practice from recorded, still-grounded states. All event counters restart at zero."""
         paths = [Path(p).resolve() for p in paths]
         has_complete = False
@@ -427,13 +476,15 @@ class ContactTrackerEnv(TrackerEnv):
         allowed = training_start_episodes(paths, cloning_split_paths) if has_complete else {}
         banks = []
         prelaunch = []
+        prelaunch_eval = []
         counts = {}
         for path in paths:
             with np.load(path, allow_pickle=False) as pack:
                 if pack["joint_names"].tolist() != self.reference_np["joint_names"].tolist():
                     raise ValueError(f"Demonstration joint order differs: {path}")
                 if not np.allclose(
-                    pack["terrain_box_centers_w"], self.reference_np["terrain_box_centers_w"]
+                    pack["terrain_box_centers_w"],
+                    getattr(self, "source_terrain_centers", self.reference_np["terrain_box_centers_w"]),
                 ):
                     raise ValueError(f"Demonstration uses another terrain: {path}")
                 # Early examples from the knee teacher and late examples from approaching
@@ -473,11 +524,16 @@ class ContactTrackerEnv(TrackerEnv):
                     for episode, indices in grounded_prelaunch_rows(pack, allowed[path]).items():
                         prelaunch.append(bank_from(indices))
                         counts[f"{path}#{episode}"] = len(indices)
+                    if holdout_prelaunch:
+                        held_out = set(pack["episode_id"]) - allowed[path]
+                        for indices in grounded_prelaunch_rows(pack, held_out).values():
+                            prelaunch_eval.append(bank_from(indices))
         if initial_knee:
             self.diagnostic_start = banks[0]
         else:
             self.demonstration_starts = banks
             self.prelaunch_starts = prelaunch
+            self.prelaunch_eval_starts = prelaunch_eval
             self.prelaunch_start_counts = counts
             if has_complete:
                 print(f"Grounded prelaunch reset bank: {sum(counts.values())} measured states from {len(counts)} training episodes", flush=True)
@@ -487,6 +543,8 @@ class ContactTrackerEnv(TrackerEnv):
         DirectRLEnv._reset_idx(self, ids)
         if hasattr(self, "point_history"):
             self.point_history.reset(ids)
+        if self.contact_lidar is not None:
+            self.contact_lidar.reset(ids)
         n = len(ids)
         self.prelaunch_start[ids] = False
         frames = torch.zeros(n, dtype=torch.long, device=self.device)

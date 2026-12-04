@@ -64,7 +64,7 @@ def test_split_matches_real_replay_and_excludes_cloning_holdout(tmp_path):
     module = load_curriculum()
     main, other = tmp_path / "complete.npz", tmp_path / "other.npz"
 
-    def batches(path, edge=False, point=False):
+    def batches(path, edge=False, point=False, stop_after_knee=False):
         source = "complete" if path == main else "other"
         groups = []
         for i in range(10 if path == main else 17):
@@ -148,6 +148,7 @@ def test_reset_restores_one_physical_row_and_only_ground_can_earn_full_credit():
 
     env.demonstration_starts, env.prelaunch_starts = [bank(3)], [bank(9)]
     env.stage_training = True
+    env.contact_lidar = None
     env._reset_idx(ids)
     assert int(env.ground_start.sum()) == 8
     assert int(env.prelaunch_start.sum()) == 4

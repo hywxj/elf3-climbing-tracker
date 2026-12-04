@@ -2,6 +2,7 @@ import numpy as np
 import torch
 
 from elf3_climbing.contact_edge import edge_from_scan
+from elf3_climbing.contact_lidar import ContactLidar, _box_distance
 from elf3_climbing.contact_point_actor import MISSING_HEIGHT, PointHistory, point_sensor
 from elf3_climbing.lidar_map import elevation_from_world
 
@@ -65,3 +66,29 @@ def test_policy_replaces_the_coarse_grid_edge_and_reachable_cells_from_lidar():
     obs = history.encode(base, raw, None, None, None, 0, lidar=lidar)
     torch.testing.assert_close(obs[:, :262], core)
     torch.testing.assert_close(obs[:, -380:], candidates)
+
+
+def test_sim_lidar_box_occlusion_and_partial_reset():
+    root = torch.tensor([[0., 0., 1.], [0., .25, 1.]])
+    quat = torch.tensor([[1., 0., 0., 0.]]).expand(len(root), -1)
+    sites = root[:, None].expand(-1, 8, -1).clone()
+    sites[:, :2, 2] -= 0.9
+    center = torch.tensor([[0.8, 0.0, 0.35]])
+    half = torch.tensor([[0.4, 0.6, 0.35]])
+    directions = torch.tensor([[[1., 0., 0.]], [[1., 0., 0.]]])
+    distance = _box_distance(torch.tensor([[0., 0., .3], [0., .8, .3]]),
+                             directions, center[0], half[0], quat[0])
+    torch.testing.assert_close(distance[:, 0], torch.tensor([.4, torch.inf]))
+    lidar = ContactLidar(len(root), .02, center, half, quat[:1], root, seed=7)
+    heights, valid, base = lidar.observe(root, quat, sites, tick=0)
+    assert heights.shape == (2, 39, 37)
+    assert base.shape == (2, 126)
+    assert (valid.sum((1, 2)) > 80).all() and (~valid).any()
+    assert heights[valid].max() > -.35
+    # Sampling a cached scan with the same pose reproduces both input grids.
+    torch.testing.assert_close(lidar.observe(root, quat, sites, tick=1), (heights, valid, base))
+    lidar.reset(torch.tensor([1]))
+    assert not torch.isfinite(lidar.map[1]).any()
+    lidar.observe(root, quat, sites, tick=2)
+    assert lidar.last_sweep.tolist() == [0, 2]
+    assert torch.isfinite(lidar.map[1]).any()

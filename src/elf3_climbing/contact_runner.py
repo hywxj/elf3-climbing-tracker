@@ -5,6 +5,7 @@ import json
 import math
 import os
 from pathlib import Path
+import time
 import traceback
 
 import numpy as np
@@ -25,13 +26,28 @@ def write_json(path, value):
 
 
 @torch.inference_mode()
-def evaluate(env, actor, seed, path, record=False, *, ground=True):
+def evaluate(env, actor, seed, path, record=False, *, ground=True, view_env=None, play_speed=0.5):
     """Count exactly the first episode in each lane; read pre-reset contact measurements."""
     env.stage_training = False
     obs, _ = env.reset(seed=seed)
+    if view_env is not None:
+        origin = env.scene.env_origins[view_env].cpu().numpy()
+        start = env.robot.data.root_link_pos_w[view_env].cpu().numpy()
+        centers = env.reference_np["terrain_box_centers_w"]
+        tops = centers[:, 2] + env.reference_np["terrain_box_half_sizes"][:, 2]
+        deck = centers[tops.argmax()] + origin
+        forward = deck[:2] - start[:2]
+        side = np.array([forward[1], -forward[0]]) / max(np.linalg.norm(forward), 1e-6)
+        target = np.r_[0.5 * (start[:2] + deck[:2]), origin[2] + tops.max() + .08]
+        env.sim.set_camera_view(eye=target + np.r_[3.0 * side, .9], target=target)
     actor.eval()
     size = env.num_envs
     live = torch.ones(size, device=env.device, dtype=torch.bool)
+    measured_scan = getattr(env, "contact_lidar", None) is not None
+    if measured_scan:
+        from .contact_point_actor import MISSING_HEIGHT, N_POINTS
+
+        visible_total = torch.zeros((), device=env.device)
     flags = {
         k: torch.zeros_like(live)
         for k in (
@@ -72,6 +88,11 @@ def evaluate(env, actor, seed, path, record=False, *, ground=True):
         "success",
     )
     for _ in range(int(env.max_episode_length) + 2):
+        if view_env is not None:
+            start_time = time.monotonic()
+        if measured_scan:
+            visible = (obs["policy"][:, -N_POINTS:] > MISSING_HEIGHT).float().mean(1)
+            visible_total += (visible * live).sum()
         obs, _, term, trunc, _ = env.step(actor(obs["policy"]))
         m = env.last_metrics
         for name in flags:
@@ -94,6 +115,8 @@ def evaluate(env, actor, seed, path, record=False, *, ground=True):
                 torch.stack([m[k].float() for k in trace_columns], -1).cpu().numpy()
             )
         live &= ~(term | trunc)
+        if view_env is not None:
+            time.sleep(max(0., env.step_dt / play_speed - (time.monotonic() - start_time)))
         if not live.any():
             break
     if live.any():
@@ -124,6 +147,8 @@ def evaluate(env, actor, seed, path, record=False, *, ground=True):
         start="upright_ground" if ground else "archived_knee_start",
         minimum_knee_force_N=float(env.knee_contacts.total_mass[0]) * 9.81 * 0.15,
     )
+    if measured_scan:
+        result["mean_measured_contact_grid_fraction"] = float(visible_total / lengths.sum())
     if ground:
         result["full_course_hold_counts"] = {
             f"{seconds:.2f}s": int((ground_hold_peak >= seconds - 1e-6).sum())
@@ -172,7 +197,7 @@ class ContactRslAdapter(LegacyRslAdapter):
         return super().step(actions)
 
 
-def make_runner(env, args, actor):
+def make_runner(env, args, actor, *, log_dir=None):
     from rsl_rl.runners import OnPolicyRunner
 
     adapter = ContactRslAdapter(env)
@@ -192,8 +217,8 @@ def make_runner(env, args, actor):
     config["algorithm"]["num_mini_batches"] = min(
         batch_size, config["algorithm"]["num_mini_batches"]
     )
-    runner = OnPolicyRunner(adapter, config, device=env.device)
-    runner.disable_logs = True
+    runner = OnPolicyRunner(adapter, config, device=env.device, log_dir=log_dir)
+    runner.disable_logs = log_dir is None
     runner.logger_type = "tensorboard"
     runner.alg.policy.actor = actor.to(env.device)
     adapter.actor = runner.alg.policy.actor
@@ -204,11 +229,11 @@ def make_runner(env, args, actor):
 class DemonstrationReplay:
     """Rehearse physical drive targets and contact labels between PPO iterations."""
 
-    def __init__(self, paths, device, seed, *, edge=False, point=False):
+    def __init__(self, paths, device, seed, *, edge=False, point=False, stop_after_knee=False):
         from .contact_learning import load_examples
 
         examples = (
-            load_examples(paths, edge=edge, point=True)
+            load_examples(paths, edge=edge, point=True, stop_after_knee=stop_after_knee)
             if point
             else load_examples(paths, edge=edge)
         )
@@ -216,16 +241,17 @@ class DemonstrationReplay:
         self.weights = examples["weights"].to(device)
         self.generator = torch.Generator(device=device).manual_seed(seed)
 
-    def update(self, runner):
+    def update(self, runner, additional_loss=None):
         from .contact_learning import contact_imitation_loss
 
         actor = runner.alg.policy.actor
         idx = torch.multinomial(self.weights, 384, replacement=True, generator=self.generator)
         loss = contact_imitation_loss(actor, [column[idx] for column in self.train])
         runner.alg.optimizer.zero_grad(set_to_none=True)
-        loss.backward()
+        (loss if additional_loss is None else loss + additional_loss).backward()
         torch.nn.utils.clip_grad_norm_(actor.parameters(), 1.0)
         runner.alg.optimizer.step()
+        return loss.detach()
 
 
 def run(args, out):
@@ -245,11 +271,31 @@ def run(args, out):
     gait = "backbone.0.weight" in keys or "actor.backbone.0.weight" in keys
     edge = int(keys.get("edge_spec", keys.get("actor.edge_spec", 0)))
     point = int(keys.get("point_spec", keys.get("actor.point_spec", 0)))
+    if args.sim_lidar and not point:
+        raise ValueError("--sim-lidar requires point-contact actor weights")
+    if args.task != "knee":
+        from .contact_point_actor import PointContactActor
+        from .contact_traversal_env import ContactTraversalEnv
+        from .contact_traversal_training import train
+
+        if not point or "model_state_dict" not in weights:
+            raise ValueError("Traversal requires the 9500 point-contact checkpoint")
+        actor = PointContactActor()
+        env = ContactTraversalEnv(cfg, args)
+        try:
+            env.cfg.episode_length_s = args.episode_seconds
+            env.milestones.hold_steps = math.ceil(args.knee_hold_seconds / env.step_dt - 1e-8)
+            train(env, actor, weights, args, out)
+        finally:
+            env.close()
+        return
     if point:
         from .contact_point_actor import PointContactActor
 
         actor = PointContactActor()
-        env = ContactTrackerEnv(cfg, point_observation=True, edge_observation=edge)
+        env = ContactTrackerEnv(
+            cfg, point_observation=True, edge_observation=edge, sim_lidar=args.sim_lidar
+        )
     elif edge:
         from .contact_edge import EdgeContactActor, EdgeGaitContactActor
 
@@ -299,6 +345,11 @@ def run(args, out):
             schema["implementation"]["contact_point_actor"] = digest(
                 Path(__file__).with_name("contact_point_actor.py")
             )
+        if args.sim_lidar:
+            schema["perception"] = "simulated_head_lidar"
+            schema["implementation"]["contact_lidar"] = digest(
+                Path(__file__).with_name("contact_lidar.py")
+            )
         if "model_state_dict" in weights:
             previous = weights["infos"]["contract"]
             if any(previous.get(k) != schema[k] for k in ("task", "reference_sha256")):
@@ -332,7 +383,8 @@ def run(args, out):
         while True:
             it = runner.current_learning_iteration
             report = evaluate(
-                env, actor, args.eval_seed, out / f"ground_{it:05d}.json", args.record
+                env, actor, args.eval_seed, out / f"ground_{it:05d}.json", args.record,
+                view_env=args.view_env, play_speed=args.play_speed,
             )
             if args.knee_diagnostic:
                 env.load_demonstration_starts([args.knee_diagnostic], initial_knee=True)
@@ -451,9 +503,81 @@ def main():
     parser.add_argument("--learning-rate", type=float, default=0.00005)
     parser.add_argument("--noise", type=float, default=0.035, help="PPO exploration std, radians")
     parser.add_argument("--record", action="store_true")
+    parser.add_argument("--view-env", type=int, help="watch this zero-based environment in the Isaac Lab window")
+    parser.add_argument("--play-speed", type=float, default=.5, help="playback speed when using --view-env")
     parser.add_argument(
         "--ground-only", action="store_true", help="Use only ground resets even during PPO"
     )
+    parser.add_argument(
+        "--sim-lidar", action="store_true",
+        help="Give the point-contact actor a simulated head LiDAR map during rollout",
+    )
+    parser.add_argument("--task", choices=("knee", "up", "down"), default="knee")
+    parser.add_argument("--platform-rise", type=float, default=.60)
+    parser.add_argument("--platform-width", type=float, default=1.20)
+    parser.add_argument("--curriculum", choices=("rise", "bridge", "ground"), default="rise")
+    parser.add_argument("--start-pack", type=Path, help="PhysX knee-dwell states for the rise/bridge curriculum")
+    parser.add_argument("--knee-reset-fraction", type=float, default=.80)
+    parser.add_argument("--near-reset-fraction", type=float, default=0.,
+                        help="Portion of mixed starts from measured knee-support frames with pelvis further inside")
+    parser.add_argument("--transition-pack", type=Path, help="Measured low-pose candidate states for a transfer check")
+    parser.add_argument("--low-reset-fraction", type=float, default=0.)
+    parser.add_argument("--eval-low-each", action="store_true",
+                        help="Reassess measured low-pose recovery at each checkpoint")
+    parser.add_argument("--brace-reset-fraction", type=float, default=0.,
+                        help="Mixed starts sampled from measured ground-to-knee prelaunch examples")
+    parser.add_argument("--motion-guidance-scale", type=float, default=0.,
+                        help="Replace overlapping traversal progress terms with measured motion guidance")
+    parser.add_argument("--motion-stage", choices=("transfer", "rise", "full"), default="full",
+                        help="Select physical reward groups without changing the Actor or its action space")
+    parser.add_argument("--motion-recovery-weight", type=float, default=.30,
+                        help="Weight for terminal-aware recovery potential")
+    parser.add_argument("--motion-audit", action="store_true",
+                        help="Record the same trajectories under old and new reward calculations")
+    parser.add_argument("--lift-origin", choices=("measured", "legacy"), default="measured",
+                        help="Use the measured initial sole height or reproduce the older lift reward")
+    parser.add_argument("--drive-reward", choices=("product", "weighted", "forward-biased"), default="product",
+                        help="Select the launch reward for a Stage 1 controlled comparison")
+    parser.add_argument("--lift-criterion", choices=("legacy", "staged"), default="legacy",
+                        help="Gate a new deck foothold by measured split-leg or double launch")
+    parser.add_argument("--single-lift-min-forward", type=float, default=0.,
+                        help="Optional net center-of-mass advance while maintaining single release (m)")
+    parser.add_argument("--transfer-rebalance", action="store_true",
+                        help="Experimentally shift knee reward toward a verified single release and forward transfer")
+    parser.add_argument("--near-impact", action="store_true",
+                        help="Use near-deck-specific collision shaping and delay edge-entry credit")
+    parser.add_argument("--near-danger-bw", type=float, default=1.6,
+                        help="Near-deck hard collision threshold, measured in bodyweights")
+    parser.add_argument("--either-knee", action="store_true",
+                        help="Allow either knee to earn the up-traversal support milestone")
+    parser.add_argument("--eval-starts", nargs="+", choices=("ground", "brace", "knee", "near", "low"),
+                        help="Run only these up-traversal assessments with zero training iterations")
+    parser.add_argument("--down-reset-distance", type=float, default=.40)
+    parser.add_argument("--eval-envs", type=int, default=32)
+    parser.add_argument("--collect-envs", type=int, default=32,
+                        help="First episodes saved for success rehearsal from a separate seed")
+    parser.add_argument("--success-replay", type=Path, nargs="+",
+                        help="Previously certified joint-driven successes with the same Actor inputs")
+    parser.add_argument("--traversal-reward-scale", type=float, default=1.)
+    parser.add_argument("--contact-observation", choices=("estimated", "measured"), default="estimated")
+    parser.add_argument("--asymmetric-critic", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--fresh-actor", action="store_true", help="Down-only comparison with fresh network weights")
+    parser.add_argument("--preflight", action="store_true", help="Load and check historical BC without training")
+    parser.add_argument("--adapt-perception", action="store_true", help="Start a new run with changed sensor input semantics")
+    parser.add_argument("--resume-optimizer", action="store_true",
+                        help="Restore Adam from a same-architecture traversal checkpoint")
+    parser.add_argument("--geometry-rehearsal-fraction", type=float, default=0.,
+                        help="Fraction of training resets with the inherited geometry observation")
+    parser.add_argument("--eval-geometry-rehearsal", action="store_true",
+                        help="Also use the rehearsal split during diagnostic-only evaluation")
+    parser.add_argument("--eval-geometry-estimated-contacts", action="store_true",
+                        help="Use estimated contacts with geometry-only maps in a diagnostic replay")
+    parser.add_argument("--lidar-distill-weight", type=float, default=0.,
+                        help="Paired ground input adaptation to a frozen inherited geometry teacher")
+    parser.add_argument("--lidar-teacher-weights", type=Path,
+                        help="Keep the same frozen LiDAR teacher during a continuation experiment")
+    parser.add_argument("--lidar-distill-starts", choices=("ground", "ground-brace"), default="ground",
+                        help="Optionally add measured brace starts to same-state LiDAR pairing")
     AppLauncher.add_app_launcher_args(parser)
     args = parser.parse_args()
     if not math.isfinite(args.episode_seconds) or args.episode_seconds <= 0:
@@ -465,10 +589,73 @@ def main():
         parser.error("Knee hold must be at least 0.20 s and within the episode duration")
     if args.iterations < 0 or min(args.num_envs, args.eval_interval, args.rollout_steps) <= 0:
         parser.error("Invalid episode or PPO counts")
+    if args.view_env is not None and (args.headless or args.iterations or not 0 <= args.view_env < args.num_envs):
+        parser.error("--view-env requires a visible evaluation and an index in [0, --num-envs)")
+    if not math.isfinite(args.play_speed) or args.play_speed <= 0:
+        parser.error("--play-speed must be finite and positive")
     if args.demo_updates < 0:
         parser.error("Demo updates must be nonnegative")
     if not args.weights.is_file():
         parser.error(f"Missing student weights: {args.weights}")
+    if args.eval_starts and (args.task != "up" or args.iterations or len(set(args.eval_starts)) != len(args.eval_starts)):
+        parser.error("--eval-starts requires up, zero iterations and distinct assessment starts")
+    if args.resume_optimizer and (args.task == "knee" or not args.iterations or args.fresh_actor):
+        parser.error("--resume-optimizer requires traversal training with inherited Actor weights")
+    if args.lidar_teacher_weights and (not args.lidar_distill_weight or not args.lidar_teacher_weights.is_file()):
+        parser.error("--lidar-teacher-weights requires active LiDAR distillation and an existing file")
+    if args.either_knee and args.task != "up":
+        parser.error("--either-knee applies to up traversal")
+    if args.eval_geometry_estimated_contacts and args.task == "knee":
+        parser.error("--eval-geometry-estimated-contacts requires a traversal task")
+    if args.task != "knee":
+        if not all(math.isfinite(x) and x > 0 for x in (args.platform_rise, args.platform_width,
+                                                       args.traversal_reward_scale, args.down_reset_distance)):
+            parser.error("Traversal geometry, reset distance and reward scale must be positive")
+        if min(args.eval_envs, args.collect_envs) < 1 or not 0 <= args.knee_reset_fraction <= 1:
+            parser.error("Invalid traversal evaluation count or knee reset fraction")
+        if not 0 <= args.low_reset_fraction <= args.knee_reset_fraction:
+            parser.error("Low-pose reset fraction must fit within the mixed reset fraction")
+        if not 0 <= args.near_reset_fraction <= args.knee_reset_fraction - args.low_reset_fraction + 1e-8:
+            parser.error("Near-pelvis and low fractions must fit within the mixed reset fraction")
+        if not 0 <= args.brace_reset_fraction <= 1 - args.knee_reset_fraction:
+            parser.error("Brace reset fraction must fit outside the knee and low-pose fractions")
+        if not all(math.isfinite(x) and x >= 0 for x in (args.motion_guidance_scale, args.motion_recovery_weight)):
+            parser.error("Motion guidance weights must be finite and nonnegative")
+        if args.drive_reward != "product" and (args.task != "up" or args.motion_stage != "transfer"
+                                                or not (args.motion_guidance_scale or args.motion_audit)):
+            parser.error("Weighted launch guidance requires up, transfer, and motion guidance or audit")
+        if args.lift_criterion == "staged" and (args.task != "up" or not args.motion_guidance_scale):
+            parser.error("Staged launch requires up and nonzero motion guidance")
+        if (not math.isfinite(args.single_lift_min_forward) or args.single_lift_min_forward < 0
+                or (args.single_lift_min_forward and args.lift_criterion != "staged")):
+            parser.error("Minimum single release advance must be finite, nonnegative, and used with staged launch")
+        if args.transfer_rebalance and (args.lift_criterion != "staged" or args.motion_stage != "transfer"):
+            parser.error("Transfer rebalance requires staged launch and the transfer stage")
+        if args.near_impact and (args.task != "up" or not args.near_reset_fraction or not args.motion_guidance_scale
+                                 or not .60 < args.near_danger_bw <= 1.6):
+            parser.error("Near impact shaping needs measured near starts and a limit above .60 and at most 1.6 bodyweights")
+        if not math.isfinite(args.lidar_distill_weight) or args.lidar_distill_weight < 0:
+            parser.error("LiDAR distillation weight must be finite and nonnegative")
+        if args.lidar_distill_weight and (args.task != "up" or not args.sim_lidar or not args.demo_updates
+                                           or not 0 < args.geometry_rehearsal_fraction < 1):
+            parser.error("Paired LiDAR adaptation requires up, LiDAR, BC, and both perception domains")
+        if args.lidar_distill_starts == "ground-brace" and (
+                not args.lidar_distill_weight or not args.brace_reset_fraction or args.curriculum == "ground"):
+            parser.error("Pairing brace starts requires active LiDAR adaptation and mixed measured brace starts")
+        if args.low_reset_fraction and (not args.transition_pack or not args.transition_pack.is_file()):
+            parser.error("Low-pose resets require a measured --transition-pack")
+        if not 0 <= args.geometry_rehearsal_fraction <= 1 or (args.eval_geometry_rehearsal and args.iterations):
+            parser.error("Geometry rehearsal diagnostics require a fraction in [0,1] and zero iterations")
+        if args.eval_geometry_estimated_contacts and (
+                not args.eval_geometry_rehearsal or args.geometry_rehearsal_fraction != 1
+                or args.contact_observation != "estimated"):
+            parser.error("Geometry with estimated contacts requires a geometry-only estimated-contact evaluation")
+        if args.task == "up" and args.curriculum != "ground" and (not args.start_pack or not args.start_pack.is_file()):
+            parser.error("The rise and bridge curricula require --start-pack")
+        if args.contact_observation == "estimated" and not args.sim_lidar:
+            parser.error("Estimated Actor contacts require --sim-lidar")
+        if args.fresh_actor and args.task != "down":
+            parser.error("--fresh-actor is only a down-climb comparison")
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     write_json(out / "request.json", json.loads(json.dumps(vars(args), default=str)))
