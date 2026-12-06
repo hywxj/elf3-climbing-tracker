@@ -1,0 +1,47 @@
+{
+  "fixed_seed_selected": 31000,
+  "latest_saved": 33000,
+  "teacher_sha256": "a0f15e88d5d17957d77b3acb1a46ad8aa46d212692cbf9a8b45bf4b87abd061d",
+  "held_out": [
+    {
+      "iteration": 30000,
+      "seed": 75403,
+      "n": 32,
+      "whole": 28,
+      "first_pass": 30,
+      "second_pass": 28,
+      "second_approach": 30,
+      "ground_landing": 28
+    },
+    {
+      "iteration": 31000,
+      "seed": 75403,
+      "n": 32,
+      "whole": 32,
+      "first_pass": 32,
+      "second_pass": 32,
+      "second_approach": 32,
+      "ground_landing": 32
+    },
+    {
+      "iteration": 30000,
+      "seed": 88093,
+      "n": 32,
+      "whole": 29,
+      "first_pass": 31,
+      "second_pass": 29,
+      "second_approach": 31,
+      "ground_landing": 29
+    },
+    {
+      "iteration": 31000,
+      "seed": 88093,
+      "n": 32,
+      "whole": 32,
+      "first_pass": 32,
+      "second_pass": 32,
+      "second_approach": 32,
+      "ground_landing": 32
+    }
+  ]
+}

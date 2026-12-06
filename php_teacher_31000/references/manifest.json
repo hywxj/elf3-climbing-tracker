@@ -1,0 +1,769 @@
+{
+  "objective": "elf3_php_two_highs_traverse_v1",
+  "geometry": [
+    {
+      "name": "Entry",
+      "left": 0.0,
+      "right": 1.5,
+      "top": 0.4
+    },
+    {
+      "name": "High1",
+      "left": 1.5,
+      "right": 3.0,
+      "top": 1.0
+    },
+    {
+      "name": "Trough",
+      "left": 3.0,
+      "right": 3.6,
+      "top": 0.5
+    },
+    {
+      "name": "High2",
+      "left": 3.6,
+      "right": 5.1,
+      "top": 1.0
+    },
+    {
+      "name": "Exit",
+      "left": 5.1,
+      "right": 6.6,
+      "top": 0.4
+    }
+  ],
+  "width_m": 1.2,
+  "fps": 50,
+  "type": "kinematic motion references",
+  "clips": [
+    {
+      "name": "route_0.npz",
+      "sha256": "cf5c224e68c02e0c3f438f80cb3b9e5685308f612ca5374dea172ee6d4bb3062",
+      "frames": 2735,
+      "markers": [
+        27,
+        541,
+        877,
+        1866,
+        2118,
+        2543,
+        2734
+      ],
+      "marker_torso_tilt_deg": [
+        2.37,
+        1.87,
+        2.37,
+        6.47,
+        1.79,
+        1.82,
+        2.37
+      ],
+      "max_penetration_m": 0.0014908231325133567,
+      "max_base_fit_m": 0.04246532803030911,
+      "peak_root_speed_m_s": 1.3114991188049316,
+      "stances": [
+        {
+          "stage": 2,
+          "soles": [
+            {
+              "foot": "l_ankle_x_link",
+              "clearance_m": -0.0006434350959089175,
+              "margin_m": 0.17744311374893806,
+              "tilt_deg": 0.8412440945565699
+            },
+            {
+              "foot": "r_ankle_x_link",
+              "clearance_m": -0.001000237769252732,
+              "margin_m": 0.20174403066980573,
+              "tilt_deg": 5.906054092706415
+            }
+          ]
+        },
+        {
+          "stage": 3,
+          "soles": [
+            {
+              "foot": "l_ankle_x_link",
+              "clearance_m": 0.0030926594836797605,
+              "margin_m": 0.1304047802557502,
+              "tilt_deg": 5.51461106107458
+            },
+            {
+              "foot": "r_ankle_x_link",
+              "clearance_m": 0.0013213073118922836,
+              "margin_m": 0.12640728762231124,
+              "tilt_deg": 5.368258553554684
+            }
+          ]
+        },
+        {
+          "stage": 4,
+          "soles": [
+            {
+              "foot": "l_ankle_x_link",
+              "clearance_m": -0.00012537024285935727,
+              "margin_m": 0.3656172595505396,
+              "tilt_deg": 4.261152818002961
+            },
+            {
+              "foot": "r_ankle_x_link",
+              "clearance_m": 0.002257405519593525,
+              "margin_m": 0.32390162802904215,
+              "tilt_deg": 6.9006471787196375
+            }
+          ]
+        },
+        {
+          "stage": 5,
+          "soles": [
+            {
+              "foot": "l_ankle_x_link",
+              "clearance_m": -0.0001253464010014041,
+              "margin_m": 0.10463783602759058,
+              "tilt_deg": 4.261152818002961
+            },
+            {
+              "foot": "r_ankle_x_link",
+              "clearance_m": 0.002257429361451624,
+              "margin_m": 0.09929640193851252,
+              "tilt_deg": 6.9006471787196375
+            }
+          ]
+        }
+      ],
+      "walk_matches": [
+        {
+          "walk_source_frames": [
+            0,
+            87
+          ],
+          "distance_m": 0.616
+        },
+        {
+          "walk_source_frames": [
+            53,
+            181
+          ],
+          "distance_m": 0.806
+        },
+        {
+          "walk_source_frames": [
+            64,
+            162
+          ],
+          "distance_m": 0.644
+        },
+        {
+          "walk_source_frames": [
+            37,
+            168
+          ],
+          "distance_m": 0.9
+        }
+      ],
+      "sources": {
+        "output/wrist_course/acp_v35_wrist_single_v2/reference.npz": "7a3d5857e2118b2102dade645990863564f7c6cdbaf68de9020556c814db7066",
+        "output/php_elf3_course/php_reference/php_climb_58.npz": "987ca3ed1bd4ba95baedbb44b9eb5f9ef51a203d0297c8a93e0da65306ee0be6",
+        "output/php_elf3_course/php_reference/php_step.npz": "2d281ee4d8418285347dae469f60d0b67dc021eafa5aaab6b83a407c3eca27db"
+      },
+      "entry_revision": {
+        "peak_planned_support_ik_error_m": 0.008276202187558167,
+        "peak_abs_support_mesh_gap_m": 0.006693144906830428,
+        "old": {
+          "root_peak_accel_m_s2": 60.72886276245117,
+          "root_peak_jerk_m_s3": 4635.434819010172,
+          "peak_joint_speed_rad_s": 5.909138917922974,
+          "peak_ankle_speed_m_s": 2.834132671356201
+        },
+        "final_support_mesh_gap_m": 0.0014907936717918902,
+        "support_ankle_horizontal_drift_m": 0.007901183046269529,
+        "new": {
+          "root_peak_accel_m_s2": 5.040255518384815,
+          "root_peak_jerk_m_s3": 419.2523978941248,
+          "peak_joint_speed_rad_s": 3.909667270759898,
+          "peak_ankle_speed_m_s": 1.6549530493679587
+        },
+        "max_entry_penetration_m": 0.0014908231325133567,
+        "max_entry_ik_correction_m": 0.008199681004025683,
+        "original_high_segment_exact": true
+      },
+      "first_high_support_repair": {
+        "start": 542,
+        "first_top": 635,
+        "end": 755,
+        "before": {
+          "max_allowed_gap_m": 0.0744,
+          "frames_over_cm": 18,
+          "longest_gap_frames": 18
+        },
+        "after": {
+          "max_allowed_gap_m": 0.0192,
+          "frames_over_cm": 2,
+          "longest_gap_frames": 2
+        },
+        "max_terrain_penetration_m": 0.0013,
+        "max_self_penetration_m": 0.0038,
+        "max_joint_correction_before_retiming_rad": 0.817,
+        "corrected_first_top": 630,
+        "peak_joint_speed_before": 7.171115279197693,
+        "peak_joint_speed_after": 6.79999999999884
+      }
+    },
+    {
+      "name": "route_1.npz",
+      "sha256": "7bfc364e667a1321356ad7484acb0fc998516852c9fbe57577b70eb1d483b417",
+      "frames": 3149,
+      "markers": [
+        26,
+        543,
+        880,
+        1983,
+        2497,
+        2957,
+        3148
+      ],
+      "marker_torso_tilt_deg": [
+        2.37,
+        2.27,
+        4.11,
+        11.42,
+        1.82,
+        1.83,
+        2.37
+      ],
+      "max_penetration_m": 0.0014907357524309925,
+      "max_base_fit_m": 0.027976156462676687,
+      "peak_root_speed_m_s": 1.3129239082336426,
+      "stances": [
+        {
+          "stage": 2,
+          "soles": [
+            {
+              "foot": "l_ankle_x_link",
+              "clearance_m": -0.0007687431161720326,
+              "margin_m": 0.20153894785575988,
+              "tilt_deg": 4.337591596112778
+            },
+            {
+              "foot": "r_ankle_x_link",
+              "clearance_m": -0.000532060407180901,
+              "margin_m": 0.17741014863255056,
+              "tilt_deg": 0.5856407928633985
+            }
+          ]
+        },
+        {
+          "stage": 3,
+          "soles": [
+            {
+              "foot": "l_ankle_x_link",
+              "clearance_m": -0.000407074960462106,
+              "margin_m": 0.22319320012634325,
+              "tilt_deg": 3.491900500443423
+            },
+            {
+              "foot": "r_ankle_x_link",
+              "clearance_m": -0.00080024803154366,
+              "margin_m": 0.2586992902996119,
+              "tilt_deg": 5.610567752941128
+            }
+          ]
+        },
+        {
+          "stage": 4,
+          "soles": [
+            {
+              "foot": "l_ankle_x_link",
+              "clearance_m": -0.00012537024285935727,
+              "margin_m": 0.11463783602759037,
+              "tilt_deg": 4.261152818002961
+            },
+            {
+              "foot": "r_ankle_x_link",
+              "clearance_m": 0.002257405519593525,
+              "margin_m": 0.10929640193851231,
+              "tilt_deg": 6.9006471787196375
+            }
+          ]
+        },
+        {
+          "stage": 5,
+          "soles": [
+            {
+              "foot": "l_ankle_x_link",
+              "clearance_m": -0.0001253464010014041,
+              "margin_m": 0.10463783602759058,
+              "tilt_deg": 4.261152818002961
+            },
+            {
+              "foot": "r_ankle_x_link",
+              "clearance_m": 0.002257429361451624,
+              "margin_m": 0.09929640193851252,
+              "tilt_deg": 6.9006471787196375
+            }
+          ]
+        }
+      ],
+      "walk_matches": [
+        {
+          "walk_source_frames": [
+            0,
+            88
+          ],
+          "distance_m": 0.616
+        },
+        {
+          "walk_source_frames": [
+            55,
+            181
+          ],
+          "distance_m": 0.795
+        },
+        {
+          "walk_source_frames": [
+            58,
+            181
+          ],
+          "distance_m": 0.766
+        },
+        {
+          "walk_source_frames": [
+            38,
+            171
+          ],
+          "distance_m": 0.895
+        },
+        {
+          "walk_source_frames": [
+            37,
+            168
+          ],
+          "distance_m": 0.9
+        }
+      ],
+      "sources": {
+        "output/wrist_course/acp_v35_wrist_single_v2/reference.npz": "7a3d5857e2118b2102dade645990863564f7c6cdbaf68de9020556c814db7066",
+        "output/php_elf3_course/php_reference/php_climb_58_mirror.npz": "2e84b0e8869608e8af83a951ca6b66f451341f1b217f8ec4ad261c0de6928d51",
+        "output/php_elf3_course/php_reference/php_step_mirror.npz": "63ba52857f3cfcd7237ca6d64869e6970c7a7acee9a5b8f8bc42a3d1f0507be7",
+        "output/php_elf3_060/height_references_dense/050/omniretarget_climb_12_z_scale_0.9_motion.npz": "042d022da857fa048e87cd382b8a035022b923162aae64ecb7799d88bbe3ef42"
+      },
+      "entry_revision": {
+        "peak_planned_support_ik_error_m": 0.0030998807694118577,
+        "peak_abs_support_mesh_gap_m": 0.0025818366070150534,
+        "old": {
+          "root_peak_accel_m_s2": 56.078468322753906,
+          "root_peak_jerk_m_s3": 3810.5074376511557,
+          "peak_joint_speed_rad_s": 6.5270379185676575,
+          "peak_ankle_speed_m_s": 3.31119966506958
+        },
+        "final_support_mesh_gap_m": 0.00839043003004325,
+        "support_ankle_horizontal_drift_m": 0.007110138390470944,
+        "new": {
+          "root_peak_accel_m_s2": 8.043270890550684,
+          "root_peak_jerk_m_s3": 425.1596071138756,
+          "peak_joint_speed_rad_s": 3.9061202771022514,
+          "peak_ankle_speed_m_s": 1.830261845009
+        },
+        "max_entry_penetration_m": 0.0014907357524309925,
+        "max_entry_ik_correction_m": 0.007906804604863371,
+        "original_high_segment_exact": true
+      },
+      "first_high_support_repair": {
+        "start": 544,
+        "first_top": 636,
+        "end": 753,
+        "before": {
+          "max_allowed_gap_m": 0.0754,
+          "frames_over_cm": 18,
+          "longest_gap_frames": 15
+        },
+        "after": {
+          "max_allowed_gap_m": 0.0157,
+          "frames_over_cm": 2,
+          "longest_gap_frames": 2
+        },
+        "max_terrain_penetration_m": 0.0012,
+        "max_self_penetration_m": 0.0029,
+        "max_joint_correction_before_retiming_rad": 0.785,
+        "corrected_first_top": 630,
+        "peak_joint_speed_before": 7.297712564468384,
+        "peak_joint_speed_after": 6.747025699978503
+      }
+    },
+    {
+      "name": "route_2.npz",
+      "sha256": "1a391ca2160d6429112b0f482e808204b138e017fb3917933291f7ad84e19638",
+      "frames": 3199,
+      "markers": [
+        26,
+        538,
+        1346,
+        2330,
+        2582,
+        3007,
+        3198
+      ],
+      "marker_torso_tilt_deg": [
+        2.38,
+        2.37,
+        11.44,
+        6.55,
+        1.82,
+        1.83,
+        2.37
+      ],
+      "max_penetration_m": 0.0014903613537721773,
+      "max_base_fit_m": 0.04246532803030911,
+      "peak_root_speed_m_s": 1.3130650520324707,
+      "stances": [
+        {
+          "stage": 2,
+          "soles": [
+            {
+              "foot": "l_ankle_x_link",
+              "clearance_m": -0.000407074960462106,
+              "margin_m": 0.22319329549377498,
+              "tilt_deg": 3.491900500443423
+            },
+            {
+              "foot": "r_ankle_x_link",
+              "clearance_m": -0.00080024803154366,
+              "margin_m": 0.25869938566704365,
+              "tilt_deg": 5.610567752941128
+            }
+          ]
+        },
+        {
+          "stage": 3,
+          "soles": [
+            {
+              "foot": "l_ankle_x_link",
+              "clearance_m": 0.0030926594836797605,
+              "margin_m": 0.1304047802557502,
+              "tilt_deg": 5.51461106107458
+            },
+            {
+              "foot": "r_ankle_x_link",
+              "clearance_m": 0.0013213073118922836,
+              "margin_m": 0.12640728762231124,
+              "tilt_deg": 5.368258553554684
+            }
+          ]
+        },
+        {
+          "stage": 4,
+          "soles": [
+            {
+              "foot": "l_ankle_x_link",
+              "clearance_m": -0.00012537024285935727,
+              "margin_m": 0.3656172595505396,
+              "tilt_deg": 4.261152818002961
+            },
+            {
+              "foot": "r_ankle_x_link",
+              "clearance_m": 0.002257405519593525,
+              "margin_m": 0.32390162802904215,
+              "tilt_deg": 6.9006471787196375
+            }
+          ]
+        },
+        {
+          "stage": 5,
+          "soles": [
+            {
+              "foot": "l_ankle_x_link",
+              "clearance_m": -0.0001253464010014041,
+              "margin_m": 0.10463783602759058,
+              "tilt_deg": 4.261152818002961
+            },
+            {
+              "foot": "r_ankle_x_link",
+              "clearance_m": 0.002257429361451624,
+              "margin_m": 0.09929640193851252,
+              "tilt_deg": 6.9006471787196375
+            }
+          ]
+        }
+      ],
+      "walk_matches": [
+        {
+          "walk_source_frames": [
+            12,
+            161
+          ],
+          "distance_m": 1.011
+        },
+        {
+          "walk_source_frames": [
+            1,
+            113
+          ],
+          "distance_m": 0.788
+        },
+        {
+          "walk_source_frames": [
+            58,
+            181
+          ],
+          "distance_m": 0.766
+        },
+        {
+          "walk_source_frames": [
+            64,
+            162
+          ],
+          "distance_m": 0.644
+        },
+        {
+          "walk_source_frames": [
+            37,
+            168
+          ],
+          "distance_m": 0.9
+        }
+      ],
+      "sources": {
+        "output/wrist_course/acp_v35_wrist_single_v2/reference.npz": "7a3d5857e2118b2102dade645990863564f7c6cdbaf68de9020556c814db7066",
+        "output/php_elf3_course/php_reference/php_climb_58.npz": "987ca3ed1bd4ba95baedbb44b9eb5f9ef51a203d0297c8a93e0da65306ee0be6",
+        "output/php_elf3_course/php_reference/php_step.npz": "2d281ee4d8418285347dae469f60d0b67dc021eafa5aaab6b83a407c3eca27db",
+        "output/php_elf3_060/height_references_dense/038/omniretarget_climb_12_z_scale_0.9_motion.npz": "412c20d366982cad5870fe491eea10a7881b8eab3658c40d31e94a9e3ed53780",
+        "output/php_elf3_060/references/omniretarget_climb_12_z_scale_0.9_motion.npz": "9e3886b89c5976d46eb309e877400bde602f75ed0f7ecb3f6b0efe26bfbec418"
+      },
+      "entry_revision": {
+        "peak_planned_support_ik_error_m": 0.007746506040845735,
+        "peak_abs_support_mesh_gap_m": 0.0063062159061486045,
+        "old": {
+          "root_peak_accel_m_s2": 66.49166870117188,
+          "root_peak_jerk_m_s3": 4247.202789155237,
+          "peak_joint_speed_rad_s": 9.126593172550201,
+          "peak_ankle_speed_m_s": 1.5795772075653076
+        },
+        "final_support_mesh_gap_m": 0.0014206555795446274,
+        "support_ankle_horizontal_drift_m": 0.007205017864101868,
+        "new": {
+          "root_peak_accel_m_s2": 5.738806993906819,
+          "root_peak_jerk_m_s3": 430.55280059913196,
+          "peak_joint_speed_rad_s": 3.914191958797625,
+          "peak_ankle_speed_m_s": 1.679419055987381
+        },
+        "max_entry_penetration_m": 0.0014903613537721773,
+        "max_entry_ik_correction_m": 0.008323663992279684,
+        "original_high_segment_exact": true
+      },
+      "first_high_support_repair": {
+        "start": 539,
+        "first_top": 762,
+        "end": 1050,
+        "before": {
+          "max_allowed_gap_m": 0.1493,
+          "frames_over_cm": 21,
+          "longest_gap_frames": 21
+        },
+        "after": {
+          "max_allowed_gap_m": 0.0017,
+          "frames_over_cm": 0,
+          "longest_gap_frames": 0
+        },
+        "max_terrain_penetration_m": 0.0013,
+        "max_self_penetration_m": 0.0013,
+        "max_joint_correction_before_retiming_rad": 0.795,
+        "corrected_first_top": 763,
+        "peak_joint_speed_before": 8.289660513401031,
+        "peak_joint_speed_after": 6.770904322654542
+      }
+    },
+    {
+      "name": "route_3.npz",
+      "sha256": "a276ca74f179bbb7be353063348463a9d9f6309ebd91d212130d0bfd55869c46",
+      "frames": 3748,
+      "markers": [
+        26,
+        541,
+        1454,
+        2582,
+        3096,
+        3556,
+        3747
+      ],
+      "marker_torso_tilt_deg": [
+        2.38,
+        2.37,
+        2.67,
+        11.43,
+        1.82,
+        1.83,
+        2.37
+      ],
+      "max_penetration_m": 0.0014898324952434712,
+      "max_base_fit_m": 0.027976156462676687,
+      "peak_root_speed_m_s": 1.3161569833755493,
+      "stances": [
+        {
+          "stage": 2,
+          "soles": [
+            {
+              "foot": "l_ankle_x_link",
+              "clearance_m": -0.00032418038550219297,
+              "margin_m": 0.00998216703116328,
+              "tilt_deg": 4.021363534907628
+            },
+            {
+              "foot": "r_ankle_x_link",
+              "clearance_m": -0.0008007432986063545,
+              "margin_m": 0.20215142440635359,
+              "tilt_deg": 8.785153334800992
+            }
+          ]
+        },
+        {
+          "stage": 3,
+          "soles": [
+            {
+              "foot": "l_ankle_x_link",
+              "clearance_m": -0.000407074960462106,
+              "margin_m": 0.22319320012634325,
+              "tilt_deg": 3.491900500443423
+            },
+            {
+              "foot": "r_ankle_x_link",
+              "clearance_m": -0.00080024803154366,
+              "margin_m": 0.2586992902996119,
+              "tilt_deg": 5.610567752941128
+            }
+          ]
+        },
+        {
+          "stage": 4,
+          "soles": [
+            {
+              "foot": "l_ankle_x_link",
+              "clearance_m": -0.00012537024285935727,
+              "margin_m": 0.11463783602759037,
+              "tilt_deg": 4.261152818002961
+            },
+            {
+              "foot": "r_ankle_x_link",
+              "clearance_m": 0.002257405519593525,
+              "margin_m": 0.10929640193851231,
+              "tilt_deg": 6.9006471787196375
+            }
+          ]
+        },
+        {
+          "stage": 5,
+          "soles": [
+            {
+              "foot": "l_ankle_x_link",
+              "clearance_m": -0.0001253464010014041,
+              "margin_m": 0.10463783602759058,
+              "tilt_deg": 4.261152818002961
+            },
+            {
+              "foot": "r_ankle_x_link",
+              "clearance_m": 0.002257429361451624,
+              "margin_m": 0.09929640193851252,
+              "tilt_deg": 6.9006471787196375
+            }
+          ]
+        }
+      ],
+      "walk_matches": [
+        {
+          "walk_source_frames": [
+            12,
+            161
+          ],
+          "distance_m": 1.011
+        },
+        {
+          "walk_source_frames": [
+            0,
+            54
+          ],
+          "distance_m": 0.343
+        },
+        {
+          "walk_source_frames": [
+            14,
+            165
+          ],
+          "distance_m": 1.03
+        },
+        {
+          "walk_source_frames": [
+            58,
+            181
+          ],
+          "distance_m": 0.766
+        },
+        {
+          "walk_source_frames": [
+            38,
+            171
+          ],
+          "distance_m": 0.895
+        },
+        {
+          "walk_source_frames": [
+            37,
+            168
+          ],
+          "distance_m": 0.9
+        }
+      ],
+      "sources": {
+        "output/wrist_course/acp_v35_wrist_single_v2/reference.npz": "7a3d5857e2118b2102dade645990863564f7c6cdbaf68de9020556c814db7066",
+        "output/php_elf3_course/php_reference/php_climb_58_mirror.npz": "2e84b0e8869608e8af83a951ca6b66f451341f1b217f8ec4ad261c0de6928d51",
+        "output/php_elf3_course/php_reference/php_step_mirror.npz": "63ba52857f3cfcd7237ca6d64869e6970c7a7acee9a5b8f8bc42a3d1f0507be7",
+        "output/php_elf3_060/height_references_dense/038/omniretarget_climb_12_z_scale_0.9_motion.npz": "412c20d366982cad5870fe491eea10a7881b8eab3658c40d31e94a9e3ed53780",
+        "output/php_elf3_060/references/omniretarget_climb_13_z_scale_0.9_motion.npz": "2fed11c2ce1b47ac8c97af3e62f57e41569b8d1a5fde31aff5944c8531b59cd5",
+        "output/php_elf3_060/height_references_dense/050/omniretarget_climb_12_z_scale_0.9_motion.npz": "042d022da857fa048e87cd382b8a035022b923162aae64ecb7799d88bbe3ef42"
+      },
+      "entry_revision": {
+        "peak_planned_support_ik_error_m": 0.0029094396093839745,
+        "peak_abs_support_mesh_gap_m": 0.0027859841718193,
+        "old": {
+          "root_peak_accel_m_s2": 61.886924743652344,
+          "root_peak_jerk_m_s3": 4257.340967302452,
+          "peak_joint_speed_rad_s": 9.055566787719727,
+          "peak_ankle_speed_m_s": 1.5430691242218018
+        },
+        "final_support_mesh_gap_m": 0.008961978936046708,
+        "support_ankle_horizontal_drift_m": 0.007632609400356441,
+        "new": {
+          "root_peak_accel_m_s2": 8.279042342682503,
+          "root_peak_jerk_m_s3": 436.6995187257085,
+          "peak_joint_speed_rad_s": 3.912667376157153,
+          "peak_ankle_speed_m_s": 1.8817553181952802
+        },
+        "max_entry_penetration_m": 0.0014898324952434712,
+        "max_entry_ik_correction_m": 0.008092771303371604,
+        "original_high_segment_exact": true
+      },
+      "first_high_support_repair": {
+        "start": 542,
+        "first_top": 830,
+        "end": 1070,
+        "before": {
+          "max_allowed_gap_m": 0.1196,
+          "frames_over_cm": 172,
+          "longest_gap_frames": 118
+        },
+        "after": {
+          "max_allowed_gap_m": 0.0477,
+          "frames_over_cm": 18,
+          "longest_gap_frames": 8
+        },
+        "max_terrain_penetration_m": 0.0013,
+        "max_self_penetration_m": 0.0056,
+        "max_joint_correction_before_retiming_rad": 0.956,
+        "corrected_first_top": 806,
+        "peak_joint_speed_before": 7.961542904376984,
+        "peak_joint_speed_after": 6.799999999999892
+      }
+    }
+  ],
+  "parent_manifest_sha256": "bbe04d2e2ba364215bb187d0a3753a609303e1484f8ca0b8aceed73c56ec7dff",
+  "entry_method": "Measured ELF3 gait and sole-constrained entry IK; unchanged PHP first-high suffix",
+  "first_high_method": "Material-point stance and collision-mesh upper support on the original climb"
+}

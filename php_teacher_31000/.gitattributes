@@ -1,0 +1,3 @@
+# Preserve the bytes addressed by SHA256SUMS on every platform.
+* -text
+elf3_course/*.obj whitespace=-blank-at-eof

@@ -1,5 +1,7 @@
 # ELF3 高台攀爬
 
+`php` 分支保存了 ELF3 双高台教师的第 31000 轮权重、训练动作与地形，以及独立回放数据。在两个新种子上，教师从地面起步，连续通过两座高台并走出赛道，共成功 64/64 次。[下载和校验教师数据包](php_teacher_31000/README.md)
+
 [工作区首页与目录](WORKSPACE.md)
 
 当前 Isaac Lab 主线从 Contact Tracker 第 9500 轮继承 29 关节控制器，先在 0.60 m 高台训练身体前移、收腿和落脚，再衔接台上起身、完整上台和独立下台。[运动引导、训练结果与复现](docs/ELF3_9500_GUIDED_TRAVERSAL_REPORT.md) · [固定场景验证摘要](validation.json)

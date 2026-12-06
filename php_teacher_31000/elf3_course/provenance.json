@@ -1,0 +1,98 @@
+{
+  "source": "/home/hamlet/elf3-climbing-repos/output/php_elf3_course/references_supported_final",
+  "clips": [
+    {
+      "motion": "route_0_motion.npz",
+      "frames": 2735,
+      "markers": [
+        27,
+        541,
+        877,
+        1866,
+        2118,
+        2543,
+        2734
+      ],
+      "source_sha256": "cf5c224e68c02e0c3f438f80cb3b9e5685308f612ca5374dea172ee6d4bb3062",
+      "sha256": "029d84e4b83d3323db3a3ee87acc58c70879884fe1a45ffadb0810797f09e518"
+    },
+    {
+      "motion": "route_1_motion.npz",
+      "frames": 3149,
+      "markers": [
+        26,
+        543,
+        880,
+        1983,
+        2497,
+        2957,
+        3148
+      ],
+      "source_sha256": "7bfc364e667a1321356ad7484acb0fc998516852c9fbe57577b70eb1d483b417",
+      "sha256": "57cafc579886d6a4392be0b19ce4bf46657c4e6b8f75d36487f5f116b108b69e"
+    },
+    {
+      "motion": "route_2_motion.npz",
+      "frames": 3199,
+      "markers": [
+        26,
+        538,
+        1346,
+        2330,
+        2582,
+        3007,
+        3198
+      ],
+      "source_sha256": "1a391ca2160d6429112b0f482e808204b138e017fb3917933291f7ad84e19638",
+      "sha256": "de5deca3bb266e073605687444f1950904cda8f509872581ebb8e8287386ab85"
+    },
+    {
+      "motion": "route_3_motion.npz",
+      "frames": 3748,
+      "markers": [
+        26,
+        541,
+        1454,
+        2582,
+        3096,
+        3556,
+        3747
+      ],
+      "source_sha256": "a276ca74f179bbb7be353063348463a9d9f6309ebd91d212130d0bfd55869c46",
+      "sha256": "abddbe9a5c2f7a3072ba5920a5a3de3f7657ad4dbda59c89ec5c144c7512cee4"
+    }
+  ],
+  "reference_manifest": "431646dae8ca00a791ce72e6e1c7540beddd62dfde60a9066e7416e6166c2eb8",
+  "terrain": [
+    {
+      "name": "Entry",
+      "left": 0.0,
+      "right": 1.5,
+      "top": 0.4
+    },
+    {
+      "name": "High1",
+      "left": 1.5,
+      "right": 3.0,
+      "top": 1.0
+    },
+    {
+      "name": "Trough",
+      "left": 3.0,
+      "right": 3.6,
+      "top": 0.5
+    },
+    {
+      "name": "High2",
+      "left": 3.6,
+      "right": 5.1,
+      "top": 1.0
+    },
+    {
+      "name": "Exit",
+      "left": 5.1,
+      "right": 6.6,
+      "top": 0.4
+    }
+  ]
+}
