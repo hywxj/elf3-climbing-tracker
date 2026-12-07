@@ -1,0 +1,27 @@
+{
+  "training": {
+    "environments": 4096,
+    "horizon": 32,
+    "minibatches": 64,
+    "iterations": 30000,
+    "checkpoint_interval": 10,
+    "teacher_warmup_steps": 100,
+    "teacher_checkpoint": "php_teacher_31000/model/model_31000.pt",
+    "motion_registry": "php_teacher_31000/elf3_course",
+    "hook": "elf3_climbing.php_focus:configure"
+  },
+  "evaluation": {
+    "interval": 100,
+    "environments": 256,
+    "seed": 61991
+  },
+  "backup": {
+    "poll_seconds": 120,
+    "keep_checkpoints": 2
+  },
+  "colab": {
+    "session": "elf3-php-lidar",
+    "accelerators": ["A100", "H100", "L4"],
+    "retry_seconds": 45
+  }
+}

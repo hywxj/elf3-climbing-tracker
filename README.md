@@ -4,6 +4,8 @@
 
 [工作区首页与目录](WORKSPACE.md)
 
+PHP 的 MID-360 学生训练配置、固定起点复测和 Colab 权重备份见 [PHP MID-360 训练](docs/php_mid360_colab.md)。
+
 当前 Isaac Lab 主线从 Contact Tracker 第 9500 轮继承 29 关节控制器，先在 0.60 m 高台训练身体前移、收腿和落脚，再衔接台上起身、完整上台和独立下台。[运动引导、训练结果与复现](docs/ELF3_9500_GUIDED_TRAVERSAL_REPORT.md) · [固定场景验证摘要](validation.json)
 
 | 工作内容 | 入口与数据 |
