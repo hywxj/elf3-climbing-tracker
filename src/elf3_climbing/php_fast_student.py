@@ -64,11 +64,12 @@ class FastElevationStudent(ResumeDistillation):
         # while keeping high1/high2/descents well-balanced.
         self.phase_weights = torch.tensor((1.0, 10.0, 3.0, 3.0, 2.5, 2.5), device=self.device)
 
-        # Mask out contiguous stand-still pause frames from DAgger so imitation
-        # never reinforces "freeze in front of a platform". Keep the last 10 frames
-        # (0.20 s) of each pause so lift-off/climb onset remains supervised.
+        # Mask out TRUE stand-still pause frames (both root AND joints motionless)
+        # so imitation never reinforces freezing, while keeping vertical leg lifts
+        # (like the 40 cm entry step where root_vxy ~ 0.03 m/s but knee/hip move fast!).
         root_v = cmd.motion._body_lin_vel_w[:, cmd._root_body_index_in_motion, :2].norm(dim=-1)
-        still = (root_v < 0.08).cpu().tolist()
+        joint_max_v = cmd.motion._joint_vel[:, cmd.motion._joint_indexes].abs().max(dim=-1).values
+        still = ((root_v < 0.06) & (joint_max_v < 0.25)).cpu().tolist()
         not_pause = torch.ones(total, dtype=torch.float32, device=self.device)
         i = 0
         masked_count = 0
