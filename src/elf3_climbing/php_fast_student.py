@@ -172,14 +172,24 @@ class FastElevationStudent(ResumeDistillation):
 
 
 class CourseSafetyTermination(BadTrackingZOnly):
-    """Z-only tracking check plus strict course bounds so height_scanner never misses the mesh."""
+    """Z-only tracking check plus course bounds and surgical 40 cm entry-stall guard."""
 
     def __call__(self, env, **kwargs):
         bad = super().__call__(env, **kwargs)
         origins = env.simulator.scene.env_origins
         root = env.simulator.robot_root_states[:, :3] - origins
         out_of_bounds = (root[:, 1].abs() > 1.5) | (root[:, 0] < -2.5) | (root[:, 0] > 9.5)
-        return bad | out_of_bounds
+        # Only triggers when reference has already stepped onto the 0.40 m entry deck
+        # while the robot remains stalled on the ground in front of x = 0.05 m.
+        # Leaves high1 / trough / high2 / exit / landing termination completely untouched.
+        cmd = env.command_manager.get_state("motion_command")
+        ref = cmd.ref_pos_w - origins
+        entry_stall = (
+            (root[:, 0] < 0.05)
+            & (ref[:, 0] >= 0.25)
+            & (((ref[:, 2] - root[:, 2]) > 0.28) | ((ref[:, 0] - root[:, 0]) > 0.55))
+        )
+        return bad | out_of_bounds | entry_stall
 
 
 class FastElevationEval(EvaluateStarts):

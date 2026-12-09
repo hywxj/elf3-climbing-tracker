@@ -36,23 +36,40 @@ MAX_TORSO_ELEV_RAD = float(np.deg2rad(7.0))
 
 
 def _bake_height_lut(obj_path: str | Path, res: float = 0.02):
-    """Pre-bake a dense 2D height lookup table (z_max) from the terrain OBJ mesh."""
+    """Pre-bake a dense 2D height lookup table (z_max) via vectorized triangle rasterization."""
     mesh = trimesh.load(str(obj_path), force="mesh")
     bmin, bmax = mesh.bounds
     x0 = float(np.floor(bmin[0] / res) * res)
     y0 = float(np.floor(bmin[1] / res) * res)
     nx = int(np.ceil((bmax[0] - x0) / res)) + 1
     ny = int(np.ceil((bmax[1] - y0) / res)) + 1
-    xs = x0 + np.arange(nx, dtype=np.float32) * res
-    ys = y0 + np.arange(ny, dtype=np.float32) * res
-    gx, gy = np.meshgrid(xs, ys, indexing="ij")
-    origins = np.column_stack([gx.ravel(), gy.ravel(), np.full(gx.size, float(bmax[2]) + 1.0, dtype=np.float32)])
-    dirs = np.tile(np.array([0.0, 0.0, -1.0], dtype=np.float32), (gx.size, 1))
-    locs, ray_idx, _ = mesh.ray.intersects_location(origins, dirs, multiple_hits=True)
-    lut = np.zeros(gx.size, dtype=np.float32)
-    if len(ray_idx):
-        np.maximum.at(lut, ray_idx, locs[:, 2].astype(np.float32))
-    return lut.reshape(nx, ny), x0, y0, res
+    lut = np.zeros((nx, ny), dtype=np.float32)
+
+    tris = np.asarray(mesh.triangles, dtype=np.float64)  # (T, 3, 3)
+    for tri in tris:
+        ax, ay, az = tri[0]
+        bx, by, bz = tri[1]
+        cx, cy, cz = tri[2]
+        denom = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if abs(denom) < 1e-10:
+            continue
+        ix0 = max(0, int(np.floor((min(ax, bx, cx) - x0) / res)))
+        ix1 = min(nx - 1, int(np.ceil((max(ax, bx, cx) - x0) / res)))
+        iy0 = max(0, int(np.floor((min(ay, by, cy) - y0) / res)))
+        iy1 = min(ny - 1, int(np.ceil((max(ay, by, cy) - y0) / res)))
+        if ix0 > ix1 or iy0 > iy1:
+            continue
+        px = x0 + np.arange(ix0, ix1 + 1, dtype=np.float64)[:, None] * res
+        py = y0 + np.arange(iy0, iy1 + 1, dtype=np.float64)[None, :] * res
+        w0 = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / denom
+        w1 = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / denom
+        w2 = 1.0 - w0 - w1
+        inside = (w0 >= -1e-6) & (w1 >= -1e-6) & (w2 >= -1e-6)
+        if inside.any():
+            z = (w0 * az + w1 * bz + w2 * cz).astype(np.float32)
+            sub = lut[ix0:ix1 + 1, iy0:iy1 + 1]
+            sub[inside] = np.maximum(sub[inside], z[inside])
+    return lut, x0, y0, res
 
 
 def _quat_wxyz_to_rotmat(q: torch.Tensor) -> torch.Tensor:

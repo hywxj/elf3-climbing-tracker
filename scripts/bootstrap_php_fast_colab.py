@@ -64,7 +64,7 @@ cd /content/elf3-php-env
 export DEBIAN_FRONTEND=noninteractive
 if [[ ! -x /usr/bin/python3.11 ]]; then
     apt-get update -qq
-    apt-get install -y -qq software-properties-common libvulkan1
+    apt-get install -y -qq software-properties-common libvulkan1 libglu1-mesa
     add-apt-repository -y ppa:deadsnakes/ppa
     apt-get update -qq
     apt-get install -y -qq python3.11 python3.11-venv python3.11-dev
@@ -117,8 +117,13 @@ seed_ckpt=""
 if [[ -s "$PWD/resume-student.pt" ]]; then
     seed_ckpt="$PWD/resume-student.pt"
 fi
-echo "FAST_COLAB_READY gpu=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -1) ckpt=$seed_ckpt"
-exec env ELF3_MAP_MODE="${ELF3_MAP_MODE:-oracle}" bash scripts/train_php_fast_colab.sh 4096 1800 "$seed_ckpt" > train-fast-stage0b.log 2>&1
+gpu_name=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -1)
+envs=4096
+if grep -qE "A100|H100" <<< "$gpu_name"; then
+    envs=8192
+fi
+echo "FAST_COLAB_READY gpu=$gpu_name envs=$envs ckpt=$seed_ckpt"
+exec env ELF3_MAP_MODE="${ELF3_MAP_MODE:-oracle}" bash scripts/train_php_fast_colab.sh "$envs" 10000 "$seed_ckpt" > train-fast-stage0b.log 2>&1
 """
     (root / 'run-fast-training.sh').write_text(program.lstrip())
 
