@@ -60,7 +60,9 @@ class FastElevationStudent(ResumeDistillation):
         for idx, (lo, hi) in enumerate(ROUTE0_WINDOWS, start=1):
             phases[lo:min(hi, total)] = idx
         self.teacher_phase = phases
-        self.phase_weights = torch.tensor((1.0, 4.0, 3.0, 3.0, 2.5, 2.5), device=self.device)
+        # Strong weight on entry_rise (phase 1) so the 40 cm leg lift learns cleanly
+        # while keeping high1/high2/descents well-balanced.
+        self.phase_weights = torch.tensor((1.0, 10.0, 3.0, 3.0, 2.5, 2.5), device=self.device)
 
         # Mask out contiguous stand-still pause frames from DAgger so imitation
         # never reinforces "freeze in front of a platform". Keep the last 10 frames
@@ -107,8 +109,23 @@ class FastElevationStudent(ResumeDistillation):
         self.storage["teacher_phase"][self.storage.step].copy_(self.teacher_phase[cmd.time_steps])
         self.storage["not_pause"][self.storage.step].copy_(self.not_pause_table[cmd.time_steps])
 
+    def adjust_ppo_dagger_coeff(self, iteration):
+        super().adjust_ppo_dagger_coeff(iteration)
+        # Keep at least 30% DAgger anchor so high2/high1 never regress under pure PPO.
+        self.ppo_coef = min(self.ppo_coef, 0.70)
+
     def _update_step(self, mini_batch):
-        self._batch_supervision = self.phase_weights[mini_batch["teacher_phase"]] * mini_batch["not_pause"]
+        phase = mini_batch["teacher_phase"]
+        self._batch_supervision = self.phase_weights[phase] * mini_batch["not_pause"]
+        # On entry_rise (phase == 1) only, keep strong DAgger supervision (low ppo_gate)
+        # without changing PPO/DAgger balance on high1/trough/high2/exit/landing.
+        if "ppo_gate" in mini_batch:
+            entry_mask = (phase == 1).unsqueeze(-1)
+            mini_batch["ppo_gate"] = torch.where(
+                entry_mask,
+                mini_batch["ppo_gate"].clamp(max=0.15),
+                mini_batch["ppo_gate"],
+            )
         # Avoid 0.0 * exp(inf) = NaN in upstream surrogate_per_sample while ppo_coef == 0.
         if not self._warmup_active and self.ppo_coef <= 0.0:
             return self._dagger_only_update(
