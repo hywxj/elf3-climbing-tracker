@@ -15,7 +15,7 @@ fi
 
 export ELF3_MAP_MODE="${ELF3_MAP_MODE:-analytic}"
 export ELF3_SINGLE_ROUTE="${ELF3_SINGLE_ROUTE:-1}"
-export ELF3_PROGRESS_LOCK="${ELF3_PROGRESS_LOCK:-1}"
+export ELF3_PROGRESS_LOCK="${ELF3_PROGRESS_LOCK:-0}"
 export ELF3_ACTOR_HISTORY="${ELF3_ACTOR_HISTORY:-5}"
 
 envs=${1:-4096}
@@ -35,8 +35,8 @@ args=(-m wbt_training.train_agent exp:g1-wbt-terrain-warp-distill-finetune simul
       --algo.config.save-interval 100
       --algo.config.num-learning-iterations "$((last + 1))"
       --algo.config.distillation-warmup-steps 100
-      --algo.config.ppo-start-epoch 600
-      --algo.config.dagger-end-epoch 25000
+      --algo.config.ppo-start-epoch 200
+      --algo.config.dagger-end-epoch 2500
       --algo.config.dagger-loss-coef 15
       --algo.config.init-noise-std 0.20)
 

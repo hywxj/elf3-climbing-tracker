@@ -27,7 +27,7 @@ class ProgressLockedCommand(PhpMotionCommand):
         if self._expert_balancing_active():
             raise ValueError("ProgressLockedCommand requires single-teacher ELF3 motion buffer")
         self.single_route = os.getenv("ELF3_SINGLE_ROUTE", "1") == "1"
-        self.progress_lock = os.getenv("ELF3_PROGRESS_LOCK", "1") == "1"
+        self.progress_lock = os.getenv("ELF3_PROGRESS_LOCK", "0") == "1"
 
         ends = torch.where(self.motion.motion_ends)[0] + 1
         self.route0_end = int(ends[0].item())

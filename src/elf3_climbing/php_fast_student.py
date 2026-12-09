@@ -53,6 +53,7 @@ class FastElevationStudent(ResumeDistillation):
     def _build_storage(self):
         super()._build_storage()
         self.storage.register("teacher_phase", dtype=torch.long)
+        self.storage.register("not_pause", dtype=torch.float)
         cmd = self.env.command_manager.get_state("motion_command")
         total = cmd.motion.time_step_total
         phases = torch.zeros(total, dtype=torch.long, device=self.device)
@@ -60,6 +61,29 @@ class FastElevationStudent(ResumeDistillation):
             phases[lo:min(hi, total)] = idx
         self.teacher_phase = phases
         self.phase_weights = torch.tensor((1.0, 4.0, 3.0, 3.0, 2.5, 2.5), device=self.device)
+
+        # Mask out contiguous stand-still pause frames from DAgger so imitation
+        # never reinforces "freeze in front of a platform". Keep the last 10 frames
+        # (0.20 s) of each pause so lift-off/climb onset remains supervised.
+        root_v = cmd.motion._body_lin_vel_w[:, cmd._root_body_index_in_motion, :2].norm(dim=-1)
+        still = (root_v < 0.08).cpu().tolist()
+        not_pause = torch.ones(total, dtype=torch.float32, device=self.device)
+        i = 0
+        masked_count = 0
+        while i < total:
+            if still[i]:
+                j = i
+                while j < total and still[j]:
+                    j += 1
+                if j - i >= 20:
+                    end_mask = max(i, j - 10)
+                    not_pause[i:end_mask] = 0.0
+                    masked_count += end_mask - i
+                i = j
+            else:
+                i += 1
+        self.not_pause_table = not_pause
+        print(f"DAgger pause mask: zero-weighted {masked_count}/{total} stand-still frames", flush=True)
 
     def learn(self):
         if getattr(self, "_loaded_student", False):
@@ -81,9 +105,10 @@ class FastElevationStudent(ResumeDistillation):
         super()._update_ppo_gate_stats(student_mean, teacher_actions)
         cmd = self.env.command_manager.get_state("motion_command")
         self.storage["teacher_phase"][self.storage.step].copy_(self.teacher_phase[cmd.time_steps])
+        self.storage["not_pause"][self.storage.step].copy_(self.not_pause_table[cmd.time_steps])
 
     def _update_step(self, mini_batch):
-        self._batch_supervision = self.phase_weights[mini_batch["teacher_phase"]]
+        self._batch_supervision = self.phase_weights[mini_batch["teacher_phase"]] * mini_batch["not_pause"]
         # Avoid 0.0 * exp(inf) = NaN in upstream surrogate_per_sample while ppo_coef == 0.
         if not self._warmup_active and self.ppo_coef <= 0.0:
             return self._dagger_only_update(

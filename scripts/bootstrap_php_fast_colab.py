@@ -118,7 +118,7 @@ if [[ -s "$PWD/resume-student.pt" ]]; then
     seed_ckpt="$PWD/resume-student.pt"
 fi
 echo "FAST_COLAB_READY gpu=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -1) ckpt=$seed_ckpt"
-exec bash scripts/train_php_fast_colab.sh 4096 15000 "$seed_ckpt" > train-fast-stage1.log 2>&1
+exec env ELF3_MAP_MODE="${ELF3_MAP_MODE:-oracle}" bash scripts/train_php_fast_colab.sh 4096 1800 "$seed_ckpt" > train-fast-stage0b.log 2>&1
 """
     (root / 'run-fast-training.sh').write_text(program.lstrip())
 
