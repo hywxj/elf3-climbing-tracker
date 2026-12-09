@@ -29,8 +29,8 @@ def main():
         for path in (
             "src", "configs/php_mid360_colab.json", "php_teacher_31000/model",
             "php_teacher_31000/elf3_course", "php_teacher_31000/evaluation/score_traverse.py",
-            "scripts/train_php_lidar_colab.sh", "scripts/status_php_lidar_colab.py",
-            "scripts/eval_php_lidar_colab.py",
+            "scripts/train_php_lidar_colab.sh", "scripts/train_php_fast_colab.sh",
+            "scripts/status_php_lidar_colab.py", "scripts/eval_php_lidar_colab.py",
         ):
             archive.add(REPO / path, arcname=path, filter=omit_cache)
         archive.add(args.assets, arcname="assets/elf3_lite", filter=omit_cache)

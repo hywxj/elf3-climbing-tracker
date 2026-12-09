@@ -97,6 +97,8 @@ def summarize(trace, dt, group):
 
 
 class EvaluateStarts(PhpDistillationPPO):
+    groups = GROUPS
+
     def setup(self):
         self._resolve_obs_dims()
         self._build_policy()
@@ -105,6 +107,16 @@ class EvaluateStarts(PhpDistillationPPO):
         from wbt_training.training_runs.eval_student import _load_student_only
         self.checkpoint = Path(path)
         _load_student_only(self,str(path))
+
+    def start_frames(self, starts, ends, xref):
+        frames = np.empty((len(self.groups), len(starts)), np.int64)
+        for group, target in enumerate(START_X):
+            for route, (left, right) in enumerate(zip(starts, ends)):
+                frames[group, route] = left if target is None else left + np.flatnonzero(xref[left:right] >= target)[0]
+        return frames
+
+    def summarize_episode(self, sample, dt, group):
+        return summarize(sample, dt, group)
 
     @torch.inference_mode()
     def learn(self):
@@ -121,10 +133,7 @@ class EvaluateStarts(PhpDistillationPPO):
         starts = np.r_[0,ends[:-1]]
         assert len(starts)==4
         xref = cmd.motion._body_pos_w[:,cmd._root_body_index_in_motion,0].cpu().numpy()
-        start_frames = np.empty((4,4),np.int64)
-        for g,target in enumerate(START_X):
-            for route,(left,right) in enumerate(zip(starts,ends)):
-                start_frames[g,route] = left if target is None else left+np.flatnonzero(xref[left:right]>=target)[0]
+        start_frames = self.start_frames(starts, ends, xref)
         ids = np.arange(total)
         groups, routes = ids % 4, ids // 4 % 4
         frames = start_frames[groups,routes]
@@ -138,11 +147,14 @@ class EvaluateStarts(PhpDistillationPPO):
         feet_force = [sim.body_names.index(n) for n in ("l_ankle_x_link","r_ankle_x_link")]
         mg = robot.root_physx_view.get_masses().sum(1).to(env.device)*9.81
         dt=float(env.dt)
+        trace_file = os.environ.get("ELF3_EVAL_TRACE")
         def state():
             row = torch.zeros((total,59),device=env.device)
             origins = sim.scene.env_origins
             row[:,:3] = robot.data.root_pos_w-origins
             row[:,3:7] = robot.data.root_quat_w
+            if trace_file:
+                row[:,7:36] = robot.data.joint_pos
             row[:,36:39] = robot.data.root_lin_vel_w
             row[:,42:48] = (robot.data.body_pos_w[:,feet]-origins[:,None]).flatten(1)
             row[:,48:56] = robot.data.body_quat_w[:,feet].flatten(1)
@@ -183,14 +195,14 @@ class EvaluateStarts(PhpDistillationPPO):
         rows=[]
         for i in ids:
             sample=history[:lengths[i],i]
-            group=GROUPS[groups[i]]
-            row=summarize(sample,dt,group)
+            group=self.groups[groups[i]]
+            row=self.summarize_episode(sample,dt,group)
             row.update(group=group,route=int(routes[i]),end=str(outcomes[i]),frame=int(frames[i]))
             if group in ("entry","ground"):
                 row["archive_whole"]=score(sample,dt)["whole"] is not None
             rows.append(row)
         summary={}
-        for group in GROUPS:
+        for group in self.groups:
             batch=[r for r in rows if r["group"]==group]
             distances=[r["advance"] for r in batch]
             summary[group]=dict(n=len(batch),x0=np.mean([r["x0"] for r in batch]),median_m=np.median(distances),
@@ -205,5 +217,8 @@ class EvaluateStarts(PhpDistillationPPO):
         payload=dict(checkpoint=str(self.checkpoint), sha256=hashlib.sha256(self.checkpoint.read_bytes()).hexdigest(),
                      iteration=self.current_learning_iteration,seed=61991, cap_s=80.,dt=dt,summary=summary,episodes=rows)
         Path(os.environ["ELF3_EVAL_RESULT"]).write_text(json.dumps(payload,indent=2))
+        if trace_file:
+            np.savez_compressed(trace_file, states=history, lengths=lengths,
+                                joint_names=robot.joint_names, dt=dt)
         print("EVAL_COMPLETE",json.dumps(summary),flush=True)
         os._exit(0)

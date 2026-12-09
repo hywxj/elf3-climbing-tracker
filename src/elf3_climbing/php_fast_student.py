@@ -1,0 +1,249 @@
+"""Fast elevation-map student architecture, training preset and free-termination evaluator."""
+from __future__ import annotations
+
+from dataclasses import replace
+import os
+from pathlib import Path
+
+import torch
+from torch import nn
+from holosoma.managers.termination.terms.wbt import BadTrackingZOnly
+from wbt_training.utils.student_teacher import PhpDistillationPPO
+
+from .php_lidar_training import ResumeDistillation, configure as configure_base
+from .php_rolling_map import MAP_SHAPE
+from .php_student_starts import EvaluateStarts, EvaluationCommand
+
+
+# Phase windows for route_0 (len 2735) to emphasize critical transitions in DAgger
+ROUTE0_WINDOWS = (
+    (253, 467),    # 1: entry_rise
+    (599, 819),    # 2: high1_ascent
+    (1443, 1667),  # 3: high2_ascent
+    (1046, 1178),  # 4: high1_descent
+    (1876, 1985),  # 5: high2_descent
+)
+PHASES = ("rest", "entry_rise", "high1_ascent", "high2_ascent", "high1_descent", "high2_descent")
+
+
+class ElevationMapBackbone(nn.Module):
+    """Lightweight 2D CNN encoder for the (2, 26, 16) rolling elevation map."""
+
+    def __init__(self, scandots_output_dim: int):
+        super().__init__()
+        self.encoder = nn.Sequential(
+            nn.Conv2d(MAP_SHAPE[0], 16, kernel_size=3, stride=1, padding=1),
+            nn.ELU(),
+            nn.Conv2d(16, 32, kernel_size=3, stride=2, padding=1),
+            nn.ELU(),
+            nn.Conv2d(32, 32, kernel_size=3, stride=2, padding=1),
+            nn.ELU(),
+            nn.Flatten(),
+            nn.Linear(32 * 7 * 4, scandots_output_dim),
+            nn.ELU(),
+        )
+
+    def forward(self, elev_map: torch.Tensor) -> torch.Tensor:
+        return self.encoder(elev_map.float())
+
+
+class FastElevationStudent(ResumeDistillation):
+    """GPU-resident elevation-map distillation with phase-weighted DAgger."""
+
+    def _build_storage(self):
+        super()._build_storage()
+        self.storage.register("teacher_phase", dtype=torch.long)
+        cmd = self.env.command_manager.get_state("motion_command")
+        total = cmd.motion.time_step_total
+        phases = torch.zeros(total, dtype=torch.long, device=self.device)
+        for idx, (lo, hi) in enumerate(ROUTE0_WINDOWS, start=1):
+            phases[lo:min(hi, total)] = idx
+        self.teacher_phase = phases
+        self.phase_weights = torch.tensor((1.0, 4.0, 3.0, 3.0, 2.5, 2.5), device=self.device)
+
+    def learn(self):
+        if getattr(self, "_loaded_student", False):
+            return super().learn()
+        print(
+            f"FastElevationStudent: envs={self.env.num_envs}, horizon={self.config.num_steps_per_env}, "
+            f"warmup={self.config.distillation_warmup_steps}, dagger_end={self.config.dagger_end_epoch}, "
+            f"depth_shape={self.depth_shape}",
+            flush=True,
+        )
+        return PhpDistillationPPO.learn(self)
+
+    def load(self, path):
+        result = super().load(path)
+        self._loaded_student = path is not None
+        return result
+
+    def _update_ppo_gate_stats(self, student_mean, teacher_actions):
+        super()._update_ppo_gate_stats(student_mean, teacher_actions)
+        cmd = self.env.command_manager.get_state("motion_command")
+        self.storage["teacher_phase"][self.storage.step].copy_(self.teacher_phase[cmd.time_steps])
+
+    def _update_step(self, mini_batch):
+        self._batch_supervision = self.phase_weights[mini_batch["teacher_phase"]]
+        # Avoid 0.0 * exp(inf) = NaN in upstream surrogate_per_sample while ppo_coef == 0.
+        if not self._warmup_active and self.ppo_coef <= 0.0:
+            return self._dagger_only_update(
+                mini_batch["actor_obs"],
+                mini_batch["depth_obs"],
+                mini_batch["teacher_actions"],
+            )
+        # Guard against any rare inf/nan in critic height_scanner or GAE buffers
+        if not torch.isfinite(mini_batch["critic_obs"]).all():
+            mini_batch["critic_obs"] = torch.nan_to_num(mini_batch["critic_obs"], nan=0.0, posinf=2.0, neginf=-2.0)
+        if not (torch.isfinite(mini_batch["returns"]).all() and torch.isfinite(mini_batch["advantages"]).all()):
+            return self._dagger_only_update(
+                mini_batch["actor_obs"],
+                mini_batch["depth_obs"],
+                mini_batch["teacher_actions"],
+            )
+        return super()._update_step(mini_batch)
+
+    def _optimizer_step(self, loss):
+        if not torch.isfinite(loss):
+            print("WARNING: skipping non-finite loss step", flush=True)
+            self.optimizer.zero_grad()
+            return
+        self.optimizer.zero_grad()
+        loss.backward()
+        if self.is_multi_gpu:
+            self._reduce_parameters()
+        bad_grad = False
+        for p in self.policy.parameters():
+            if p.grad is not None and not torch.isfinite(p.grad).all():
+                bad_grad = True
+                break
+        if bad_grad:
+            print("WARNING: skipping non-finite gradient step", flush=True)
+            self.optimizer.zero_grad()
+            return
+        nn.utils.clip_grad_norm_(self.policy.parameters(), self.config.max_grad_norm)
+        self.optimizer.step()
+        self.policy.project_action_std()
+
+    def _dagger_loss_per_sample(self, student_mean, teacher_actions):
+        loss = super()._dagger_loss_per_sample(student_mean, teacher_actions)
+        valid = teacher_actions.ne(0.0).any(dim=-1)
+        weight = self._batch_supervision * valid
+        return loss * weight / weight.mean().clamp_min(0.5)
+
+    def _post_epoch_logging(self, it, loss_dict):
+        super()._post_epoch_logging(it, loss_dict)
+        if it % 20 == 0:
+            phase = self.storage["teacher_phase"].flatten()
+            valid = self.storage["teacher_actions"].ne(0.0).any(dim=-1).flatten()
+            total = torch.bincount(phase, minlength=len(PHASES))
+            kept = torch.bincount(phase, weights=valid.float(), minlength=len(PHASES))
+            cmd = self.env.command_manager.get_state("motion_command")
+            counts = dict(zip(cmd.phase_names, cmd.reset_counts.tolist()))
+            cmd.reset_counts.zero_()
+            print(
+                f"FAST_ELEV_STATS iter={it} valid={kept.int().tolist()}/{total.tolist()} resets={counts}",
+                flush=True,
+            )
+
+
+class CourseSafetyTermination(BadTrackingZOnly):
+    """Z-only tracking check plus strict course bounds so height_scanner never misses the mesh."""
+
+    def __call__(self, env, **kwargs):
+        bad = super().__call__(env, **kwargs)
+        origins = env.simulator.scene.env_origins
+        root = env.simulator.robot_root_states[:, :3] - origins
+        out_of_bounds = (root[:, 1].abs() > 1.5) | (root[:, 0] < -2.5) | (root[:, 0] > 9.5)
+        return bad | out_of_bounds
+
+
+class FastElevationEval(EvaluateStarts):
+    """Load only student + ElevationMapBackbone on GPU for free-termination evaluation."""
+
+    def load(self, path):
+        self.checkpoint = Path(path)
+        data = torch.load(path, map_location="cpu", weights_only=True)
+        weights = data["model_state_dict"]
+        for prefix in ("student", "depth_backbone"):
+            subset = {
+                k.removeprefix(prefix + "."): v
+                for k, v in weights.items()
+                if k.startswith(prefix + ".")
+            }
+            getattr(self.policy, prefix).load_state_dict(subset, strict=True)
+        self.current_learning_iteration = int(data["iter"])
+
+
+def _configure_elevation_obs(cfg):
+    groups = dict(cfg.observation.groups)
+    # 5-frame proprioception history (0.10 s) for contact/gait phase awareness
+    hist = int(os.getenv("ELF3_ACTOR_HISTORY", "5"))
+    groups["actor_obs"] = replace(groups["actor_obs"], history_length=hist)
+    depth = groups["depth_camera"]
+    term = replace(
+        depth.terms["depth_cam"],
+        func="elf3_climbing.php_rolling_map:RollingElevationMap",
+        params={"obj_file_path": cfg.terrain.terrain_term.obj_file_path},
+    )
+    groups["depth_camera"] = replace(depth, terms={"depth_cam": term})
+    module = replace(cfg.algo.config.module, depth_backbone=__name__ + ".ElevationMapBackbone")
+    algo = replace(cfg.algo, config=replace(cfg.algo.config, module=module))
+    return replace(cfg, observation=replace(cfg.observation, groups=groups), algo=algo)
+
+
+def configure(cfg, **kwargs):
+    cfg = configure_base(cfg)
+    cfg = _configure_elevation_obs(cfg)
+
+    # Progress-locked single-route command
+    terms = dict(cfg.command.setup_terms)
+    term = terms["motion_command"]
+    motion = replace(term.params["motion_config"], use_adaptive_timesteps_sampler=True)
+    terms["motion_command"] = replace(
+        term,
+        func="elf3_climbing.php_progress_command:ProgressLockedCommand",
+        params={**term.params, "motion_config": motion},
+    )
+
+    # Use Z-only tracking termination so timing/x lag does not kill episodes prematurely
+    stop_terms = dict(cfg.termination.terms)
+    if "bad_tracking" in stop_terms:
+        bad = stop_terms["bad_tracking"]
+        params = dict(bad.params)
+        params["bad_ref_pos_threshold"] = 0.65
+        params["bad_motion_body_pos_threshold"] = 0.65
+        stop_terms["bad_tracking"] = replace(
+            bad,
+            func=__name__ + ":CourseSafetyTermination",
+            params=params,
+        )
+
+    algo = replace(cfg.algo, _target_=__name__ + ".FastElevationStudent")
+    return replace(
+        cfg,
+        command=replace(cfg.command, setup_terms=terms),
+        termination=replace(cfg.termination, terms=stop_terms),
+        algo=algo,
+    )
+
+
+def configure_eval(cfg, **kwargs):
+    cfg = configure_base(cfg)
+    cfg = _configure_elevation_obs(cfg)
+    terms = dict(cfg.command.setup_terms)
+    terms["motion_command"] = replace(
+        terms["motion_command"],
+        func="elf3_climbing.php_student_starts:EvaluationCommand",
+    )
+    # Remove bad_tracking so evaluation reflects real reference-free deployment
+    stop_terms = {k: v for k, v in cfg.termination.terms.items() if k != "bad_tracking"}
+    steps = {k: v for k, v in cfg.curriculum.step_terms.items() if k != "relax_termination"}
+    sim = cfg.simulator.config
+    return replace(
+        cfg,
+        command=replace(cfg.command, setup_terms=terms),
+        termination=replace(cfg.termination, terms=stop_terms),
+        curriculum=replace(cfg.curriculum, step_terms=steps),
+        simulator=replace(cfg.simulator, config=replace(sim, sim=replace(sim.sim, max_episode_length_s=80.0))),
+        algo=replace(cfg.algo, _target_=__name__ + ".FastElevationEval"),
+    )
