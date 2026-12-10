@@ -14,7 +14,7 @@ if [[ -f "$PWD/user-vulkan/private-icd.json" ]]; then
 fi
 
 export ELF3_MAP_MODE="${ELF3_MAP_MODE:-analytic}"
-export ELF3_SINGLE_ROUTE="${ELF3_SINGLE_ROUTE:-0}"
+export ELF3_SINGLE_ROUTE="${ELF3_SINGLE_ROUTE:-1}"
 export ELF3_PROGRESS_LOCK="${ELF3_PROGRESS_LOCK:-0}"
 export ELF3_ACTOR_HISTORY="${ELF3_ACTOR_HISTORY:-5}"
 

@@ -62,11 +62,11 @@ class FastElevationStudent(ResumeDistillation):
         for idx, (x_lo, x_hi) in enumerate(PHASE_X_WINDOWS, start=1):
             phases[(ref_x >= x_lo) & (ref_x <= x_hi)] = idx
         self.teacher_phase = phases
-        raw_weights = os.getenv("ELF3_PHASE_WEIGHTS", "1.0,5.0,4.0,3.0,3.5,3.5")
+        raw_weights = os.getenv("ELF3_PHASE_WEIGHTS", "1.0,1.0,1.0,1.0,1.0,1.0")
         weights = tuple(float(v) for v in raw_weights.split(","))
         assert len(weights) == len(PHASES), f"Expected {len(PHASES)} phase weights, got {weights}"
         self.phase_weights = torch.tensor(weights, device=self.device)
-        self.entry_ppo_gate = float(os.getenv("ELF3_ENTRY_PPO_GATE", "0.15"))
+        self.entry_ppo_gate = float(os.getenv("ELF3_ENTRY_PPO_GATE", "1.0"))
         print(f"FastElevationStudent phase_weights={weights}, entry_ppo_gate={self.entry_ppo_gate}", flush=True)
 
         # Mask out TRUE stand-still pause frames (both root AND joints motionless)
