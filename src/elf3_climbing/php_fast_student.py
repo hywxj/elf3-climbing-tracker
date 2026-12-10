@@ -15,13 +15,14 @@ from .php_rolling_map import MAP_SHAPE
 from .php_student_starts import EvaluateStarts, EvaluationCommand
 
 
-# Phase windows for route_0 (len 2735) to emphasize critical transitions in DAgger
-ROUTE0_WINDOWS = (
-    (253, 467),    # 1: entry_rise
-    (599, 819),    # 2: high1_ascent
-    (1443, 1667),  # 3: high2_ascent
-    (1046, 1178),  # 4: high1_descent
-    (1876, 1985),  # 5: high2_descent
+# Geometric phase windows by reference root x (m), compatible with ALL routes (route 0..3)
+# and covering both descents (high2 -> exit and exit -> landing).
+PHASE_X_WINDOWS = (
+    (-0.45, 0.45),   # 1: entry_rise (0.40 m)
+    (1.05, 1.95),    # 2: high1_ascent (1.00 m)
+    (3.15, 4.05),    # 3: high2_ascent (1.00 m)
+    (2.55, 3.15),    # 4: high1_descent (to 0.50 m trough)
+    (4.65, 6.85),    # 5: high2_descent + exit_descent (to landing)
 )
 PHASES = ("rest", "entry_rise", "high1_ascent", "high2_ascent", "high1_descent", "high2_descent")
 
@@ -56,13 +57,17 @@ class FastElevationStudent(ResumeDistillation):
         self.storage.register("not_pause", dtype=torch.float)
         cmd = self.env.command_manager.get_state("motion_command")
         total = cmd.motion.time_step_total
+        ref_x = cmd.motion._body_pos_w[:, cmd._root_body_index_in_motion, 0]
         phases = torch.zeros(total, dtype=torch.long, device=self.device)
-        for idx, (lo, hi) in enumerate(ROUTE0_WINDOWS, start=1):
-            phases[lo:min(hi, total)] = idx
+        for idx, (x_lo, x_hi) in enumerate(PHASE_X_WINDOWS, start=1):
+            phases[(ref_x >= x_lo) & (ref_x <= x_hi)] = idx
         self.teacher_phase = phases
-        # Strong weight on entry_rise (phase 1) so the 40 cm leg lift learns cleanly
-        # while keeping high1/high2/descents well-balanced.
-        self.phase_weights = torch.tensor((1.0, 10.0, 3.0, 3.0, 2.5, 2.5), device=self.device)
+        raw_weights = os.getenv("ELF3_PHASE_WEIGHTS", "1.0,5.0,4.0,3.0,3.5,3.5")
+        weights = tuple(float(v) for v in raw_weights.split(","))
+        assert len(weights) == len(PHASES), f"Expected {len(PHASES)} phase weights, got {weights}"
+        self.phase_weights = torch.tensor(weights, device=self.device)
+        self.entry_ppo_gate = float(os.getenv("ELF3_ENTRY_PPO_GATE", "0.15"))
+        print(f"FastElevationStudent phase_weights={weights}, entry_ppo_gate={self.entry_ppo_gate}", flush=True)
 
         # Mask out TRUE stand-still pause frames (both root AND joints motionless)
         # so imitation never reinforces freezing, while keeping vertical leg lifts
@@ -119,12 +124,12 @@ class FastElevationStudent(ResumeDistillation):
         phase = mini_batch["teacher_phase"]
         self._batch_supervision = self.phase_weights[phase] * mini_batch["not_pause"]
         # On entry_rise (phase == 1) only, keep strong DAgger supervision (low ppo_gate)
-        # without changing PPO/DAgger balance on high1/trough/high2/exit/landing.
-        if "ppo_gate" in mini_batch:
+        # when entry_ppo_gate < 1.0, without changing PPO/DAgger balance on other phases.
+        if "ppo_gate" in mini_batch and self.entry_ppo_gate < 1.0:
             entry_mask = (phase == 1).unsqueeze(-1)
             mini_batch["ppo_gate"] = torch.where(
                 entry_mask,
-                mini_batch["ppo_gate"].clamp(max=0.15),
+                mini_batch["ppo_gate"].clamp(max=self.entry_ppo_gate),
                 mini_batch["ppo_gate"],
             )
         # Avoid 0.0 * exp(inf) = NaN in upstream surrogate_per_sample while ppo_coef == 0.

@@ -129,17 +129,23 @@ class RollingElevationMap(ObservationTermBase):
         # Persistent world-z elevation map stored in torso yaw-aligned frame
         self.map_z = torch.zeros((self.count, self.n_cells), dtype=torch.float32, device=self.device)
         self.map_valid = torch.zeros((self.count, self.n_cells), dtype=torch.bool, device=self.device)
+        self.map_age = torch.zeros((self.count, self.n_cells), dtype=torch.int16, device=self.device)
         # Previous torso (x, y, cos_yaw, sin_yaw) for rolling reprojection
         self.prev_pose = torch.zeros((self.count, 4), dtype=torch.float32, device=self.device)
         self.has_prev = torch.zeros(self.count, dtype=torch.bool, device=self.device)
         self.output = torch.zeros((self.count, *MAP_SHAPE), dtype=torch.float32, device=self.device)
         self.tick = 0
         self.serial = -1
-        # Mid-360 analytic noise parameters (only active when not evaluating, or mild noise in eval)
+        # Mid-360 analytic noise & outdoor clutter parameters (active in analytic training)
         self.noise_std = float(os.getenv("ELF3_MAP_NOISE_STD", "0.02"))
         self.dropout_prob = float(os.getenv("ELF3_MAP_DROPOUT", "0.12"))
         self.odom_xy_std = float(os.getenv("ELF3_MAP_ODOM_XY_STD", "0.004"))
         self.odom_yaw_std = float(os.getenv("ELF3_MAP_ODOM_YAW_STD", "0.003"))
+        self.odom_z_std = float(os.getenv("ELF3_MAP_ODOM_Z_STD", "0.002"))
+        self.spike_prob = float(os.getenv("ELF3_MAP_SPIKE_PROB", "0.02"))
+        self.clutter_prob = float(os.getenv("ELF3_MAP_CLUTTER_PROB", "0.35"))
+        self.expire_packets = int(os.getenv("ELF3_MAP_EXPIRE_PACKETS", "100"))  # 100 @ 20 Hz = 5 s
+        self.lateral_mask = self.local_y.abs() >= 0.55  # (1, 416), |y| in [0.55, 0.80] m
         print(
             f"RollingElevationMap: mode={self.mode}, grid={MAP_SHAPE}, "
             f"lut={tuple(self.lut.shape)} from {Path(obj_path).name}",
@@ -218,14 +224,21 @@ class RollingElevationMap(ObservationTermBase):
 
         reproj_z = torch.gather(self.map_z, 1, flat_idx)
         reproj_v = torch.gather(self.map_valid, 1, flat_idx) & inside
+        reproj_age = torch.gather(self.map_age, 1, flat_idx) + 1
+        if self.expire_packets > 0:
+            reproj_v = reproj_v & (reproj_age <= self.expire_packets)
+        if self.mode == "analytic" and not self.env.is_evaluating and self.odom_z_std > 0.0:
+            reproj_z = reproj_z + torch.randn((self.count, 1), device=self.device) * self.odom_z_std
 
         self.map_z = torch.where(active[:, None], reproj_z, self.map_z)
         self.map_valid = torch.where(active[:, None], reproj_v, self.map_valid)
+        self.map_age = torch.where(active[:, None], reproj_age, self.map_age)
 
     def reset(self, env_ids=None):
         ids = slice(None) if env_ids is None else env_ids
         self.map_z[ids] = 0.0
         self.map_valid[ids] = False
+        self.map_age[ids] = 0
         self.has_prev[ids] = False
 
     @torch.no_grad()
@@ -280,11 +293,23 @@ class RollingElevationMap(ObservationTermBase):
                 vis = vis & (keep | fresh_reset[:, None])
 
             meas_z = true_z
-            if self.noise_std > 0.0:
-                meas_z = meas_z + torch.randn_like(true_z) * self.noise_std
+            if not env.is_evaluating:
+                if self.noise_std > 0.0:
+                    meas_z = meas_z + torch.randn_like(true_z) * self.noise_std
+                if self.spike_prob > 0.0:
+                    spikes = torch.rand_like(true_z) < self.spike_prob
+                    spike_h = 0.15 + 0.35 * torch.rand_like(true_z)
+                    meas_z = torch.where(spikes, meas_z + spike_h, meas_z)
+                if self.clutter_prob > 0.0:
+                    # Random lateral clutter blocks at |y| in [0.55, 0.80] m (walls/railings/bystanders)
+                    has_clutter = (torch.rand((self.count, 1), device=self.device) < self.clutter_prob)
+                    clutter_cells = has_clutter & self.lateral_mask & (torch.rand_like(true_z) < 0.35)
+                    clutter_h = 0.25 + 0.75 * torch.rand_like(true_z)
+                    meas_z = torch.where(clutter_cells, meas_z + clutter_h, meas_z)
 
             self.map_z = torch.where(vis, meas_z, self.map_z)
             self.map_valid = self.map_valid | vis
+            self.map_age = torch.where(vis, torch.zeros_like(self.map_age), self.map_age)
             self.prev_pose[:, 0] = torso_pos[:, 0]
             self.prev_pose[:, 1] = torso_pos[:, 1]
             self.prev_pose[:, 2] = cos_y
