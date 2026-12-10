@@ -62,7 +62,7 @@ class FastElevationStudent(ResumeDistillation):
         self.teacher_phase = phases
         # Strong weight on entry_rise (phase 1) so the 40 cm leg lift learns cleanly
         # while keeping high1/high2/descents well-balanced.
-        self.phase_weights = torch.tensor((1.0, 10.0, 3.0, 3.0, 2.5, 2.5), device=self.device)
+        self.phase_weights = torch.tensor((1.0, 2.0, 6.0, 4.0, 3.0, 3.0), device=self.device)
 
         # Mask out TRUE stand-still pause frames (both root AND joints motionless)
         # so imitation never reinforces freezing, while keeping vertical leg lifts
@@ -124,7 +124,7 @@ class FastElevationStudent(ResumeDistillation):
             entry_mask = (phase == 1).unsqueeze(-1)
             mini_batch["ppo_gate"] = torch.where(
                 entry_mask,
-                mini_batch["ppo_gate"].clamp(max=0.15),
+                mini_batch["ppo_gate"],
                 mini_batch["ppo_gate"],
             )
         # Avoid 0.0 * exp(inf) = NaN in upstream surrogate_per_sample while ppo_coef == 0.
