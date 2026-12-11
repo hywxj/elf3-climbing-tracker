@@ -1,0 +1,191 @@
+{
+  "onnx": "model_05100.onnx",
+  "mode": "analytic",
+  "trials": 12,
+  "high1": 0,
+  "trough": 0,
+  "high2": 0,
+  "exit": 0,
+  "results": [
+    {
+      "trial": 0,
+      "route": 0,
+      "dx": 0.0,
+      "dy": 0.0,
+      "dyaw_deg": 0.0,
+      "xmax": 1.88,
+      "fell": true,
+      "reached": {
+        "high1": null,
+        "trough": null,
+        "high2": null,
+        "exit": null
+      }
+    },
+    {
+      "trial": 1,
+      "route": 2,
+      "dx": 0.0,
+      "dy": 0.0,
+      "dyaw_deg": 0.0,
+      "xmax": 1.15,
+      "fell": true,
+      "reached": {
+        "high1": null,
+        "trough": null,
+        "high2": null,
+        "exit": null
+      }
+    },
+    {
+      "trial": 2,
+      "route": 0,
+      "dx": 0.022,
+      "dy": -0.007,
+      "dyaw_deg": 4.3,
+      "xmax": 1.43,
+      "fell": true,
+      "reached": {
+        "high1": null,
+        "trough": null,
+        "high2": null,
+        "exit": null
+      }
+    },
+    {
+      "trial": 3,
+      "route": 2,
+      "dx": 0.016,
+      "dy": -0.049,
+      "dyaw_deg": 5.7,
+      "xmax": 1.17,
+      "fell": true,
+      "reached": {
+        "high1": null,
+        "trough": null,
+        "high2": null,
+        "exit": null
+      }
+    },
+    {
+      "trial": 4,
+      "route": 0,
+      "dx": 0.021,
+      "dy": 0.034,
+      "dyaw_deg": -4.5,
+      "xmax": 1.56,
+      "fell": true,
+      "reached": {
+        "high1": null,
+        "trough": null,
+        "high2": null,
+        "exit": null
+      }
+    },
+    {
+      "trial": 5,
+      "route": 2,
+      "dx": -0.004,
+      "dy": -0.016,
+      "dyaw_deg": 5.1,
+      "xmax": 1.86,
+      "fell": true,
+      "reached": {
+        "high1": null,
+        "trough": null,
+        "high2": null,
+        "exit": null
+      }
+    },
+    {
+      "trial": 6,
+      "route": 0,
+      "dx": 0.012,
+      "dy": 0.039,
+      "dyaw_deg": -0.7,
+      "xmax": 1.53,
+      "fell": true,
+      "reached": {
+        "high1": null,
+        "trough": null,
+        "high2": null,
+        "exit": null
+      }
+    },
+    {
+      "trial": 7,
+      "route": 2,
+      "dx": -0.022,
+      "dy": 0.007,
+      "dyaw_deg": -5.2,
+      "xmax": 1.83,
+      "fell": true,
+      "reached": {
+        "high1": null,
+        "trough": null,
+        "high2": null,
+        "exit": null
+      }
+    },
+    {
+      "trial": 8,
+      "route": 0,
+      "dx": 0.026,
+      "dy": 0.016,
+      "dyaw_deg": 3.1,
+      "xmax": 1.45,
+      "fell": true,
+      "reached": {
+        "high1": null,
+        "trough": null,
+        "high2": null,
+        "exit": null
+      }
+    },
+    {
+      "trial": 9,
+      "route": 2,
+      "dx": -0.012,
+      "dy": 0.056,
+      "dyaw_deg": 4.7,
+      "xmax": 1.42,
+      "fell": true,
+      "reached": {
+        "high1": null,
+        "trough": null,
+        "high2": null,
+        "exit": null
+      }
+    },
+    {
+      "trial": 10,
+      "route": 0,
+      "dx": 0.022,
+      "dy": -0.037,
+      "dyaw_deg": -0.4,
+      "xmax": 1.9,
+      "fell": false,
+      "reached": {
+        "high1": null,
+        "trough": null,
+        "high2": null,
+        "exit": null
+      }
+    },
+    {
+      "trial": 11,
+      "route": 2,
+      "dx": -0.036,
+      "dy": -0.041,
+      "dyaw_deg": 2.2,
+      "xmax": 1.85,
+      "fell": true,
+      "reached": {
+        "high1": null,
+        "trough": null,
+        "high2": null,
+        "exit": null
+      }
+    }
+  ]
+}
