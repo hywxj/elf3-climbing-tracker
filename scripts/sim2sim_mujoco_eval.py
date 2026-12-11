@@ -194,6 +194,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("onnx_path", type=Path)
     ap.add_argument("--mode", default="analytic", choices=("analytic", "oracle"))
+    ap.add_argument("--pd-preset", default="hybrid", choices=("php", "hybrid", "bxi"))
+    ap.add_argument("--explicit", action="store_true", help="Use explicit Euler torque instead of MuJoCo IMPLICITFAST")
     ap.add_argument("--trials", type=int, default=12)
     ap.add_argument("--seconds", type=float, default=38.0)
     ap.add_argument("--out-json", type=Path, default=None)
@@ -202,8 +204,8 @@ def main():
     meta = load_meta(args.onnx_path)
     dof_names = meta["dof_names"]
     default_q = np.array([meta["default_joint_angles"][n] for n in dof_names], dtype=np.float32)
-    kp = np.array([meta["stiffness"][n.replace("_joint", "")] for n in dof_names], dtype=np.float32)
-    kd = np.array([meta["damping"][n.replace("_joint", "")] for n in dof_names], dtype=np.float32)
+    kp_php = np.array([meta["stiffness"][n.replace("_joint", "")] for n in dof_names], dtype=np.float32)
+    kd_php = np.array([meta["damping"][n.replace("_joint", "")] for n in dof_names], dtype=np.float32)
     effort_lim = np.array([
         100.0, 100.0, 100.0,
         130.0, 120.0, 70.0, 190.0, 70.0, 30.0,
@@ -211,6 +213,32 @@ def main():
         60.0, 50.0, 25.0, 60.0, 25.0, 25.0, 25.0,
         60.0, 50.0, 25.0, 60.0, 25.0, 25.0, 25.0,
     ], dtype=np.float32)
+    kp_elbow = np.where(effort_lim >= 90, 165.0, np.where(effort_lim >= 45, 85.0, 35.0)).astype(np.float32)
+    kd_elbow = np.where(effort_lim >= 90, 6.0, np.where(effort_lim >= 45, 3.0, 1.6)).astype(np.float32)
+    if args.pd_preset == "php":
+        kp, kd = kp_php, kd_php
+    elif args.pd_preset == "hybrid":
+        # Winning Sim2Sim PD peak (8/10 high1, 6/10 high2 zero-shot on model_05100.onnx):
+        # PHP waist/hips/knees + BXI soft ankles (0.65x = 35.8/19.5) + Elbow strong arms (102/42) + elbow kd (6/3/1.6)
+        kp = np.concatenate([kp_php[:15], kp_elbow[15:] * 1.2])
+        for i, n in enumerate(dof_names):
+            if "ankle" in n:
+                kp[i] *= 0.65
+        kd = kd_elbow
+    else:  # bxi
+        bxi_map = {
+            "waist_y_joint": (108.448, 6.904), "waist_x_joint": (162.672, 10.356), "waist_z_joint": (176.421, 11.231),
+            "l_hip_y_joint": (176.421, 11.231), "l_hip_x_joint": (176.421, 11.231), "l_hip_z_joint": (54.224, 3.452),
+            "l_knee_y_joint": (176.421, 11.231), "l_ankle_y_joint": (33.493, 2.132), "l_ankle_x_joint": (21.771, 1.386),
+            "r_hip_y_joint": (176.421, 11.231), "r_hip_x_joint": (176.421, 11.231), "r_hip_z_joint": (54.224, 3.452),
+            "r_knee_y_joint": (176.421, 11.231), "r_ankle_y_joint": (33.493, 2.132), "r_ankle_x_joint": (21.771, 1.386),
+            "l_shoulder_y_joint": (54.224, 3.452), "l_shoulder_x_joint": (54.224, 3.452), "l_shoulder_z_joint": (16.747, 1.066),
+            "l_elbow_y_joint": (54.224, 3.452), "l_wrist_x_joint": (16.747, 1.066), "l_wrist_y_joint": (16.747, 1.066), "l_wrist_z_joint": (16.747, 1.066),
+            "r_shoulder_y_joint": (54.224, 3.452), "r_shoulder_x_joint": (54.224, 3.452), "r_shoulder_z_joint": (16.747, 1.066),
+            "r_elbow_y_joint": (54.224, 3.452), "r_wrist_x_joint": (16.747, 1.066), "r_wrist_y_joint": (16.747, 1.066), "r_wrist_z_joint": (16.747, 1.066),
+        }
+        kp = np.array([bxi_map[n][0] for n in dof_names], dtype=np.float32)
+        kd = np.array([bxi_map[n][1] for n in dof_names], dtype=np.float32)
     action_scale = float(meta.get("action_scale", 1.0))
 
     sess = ort.InferenceSession(str(args.onnx_path), providers=["CPUExecutionProvider"])
@@ -235,13 +263,24 @@ def main():
 
     with TemporaryDirectory() as tmp:
         mj_model = mujoco.MjModel.from_xml_path(str(model_file(tmp, terrain_arrays(), True, include_gripper=False)))
-    # Zero passive XML joint damping so explicit PD (-kd * dq) matches Isaac Sim's ImplicitActuatorCfg
+    # Zero passive XML joint damping so PD matches Isaac Sim's ImplicitActuatorCfg
     mj_model.dof_damping[6:] = 0.0
     mj_data = mujoco.MjData(mj_model)
     qids = [mj_model.jnt_qposadr[mj_model.joint(n).id] for n in dof_names]
     vids = [mj_model.jnt_dofadr[mj_model.joint(n).id] for n in dof_names]
     aids = [mujoco.mj_name2id(mj_model, mujoco.mjtObj.mjOBJ_ACTUATOR, n) for n in dof_names]
     torso_id = mujoco.mj_name2id(mj_model, mujoco.mjtObj.mjOBJ_BODY, "torso_link")
+    use_implicit = not args.explicit
+    if use_implicit:
+        mj_model.opt.integrator = mujoco.mjtIntegrator.mjINT_IMPLICITFAST
+        for i, aid in enumerate(aids):
+            mj_model.actuator_biastype[aid] = mujoco.mjtBias.mjBIAS_AFFINE
+            mj_model.actuator_gainprm[aid, 0] = kp[i]
+            mj_model.actuator_biasprm[aid, 0] = 0.0
+            mj_model.actuator_biasprm[aid, 1] = -kp[i]
+            mj_model.actuator_biasprm[aid, 2] = -kd[i]
+            mj_model.actuator_forcelimited[aid] = 1
+            mj_model.actuator_forcerange[aid] = [-effort_lim[i], effort_lim[i]]
 
     decimation = int(round(0.02 / mj_model.opt.timestep))
     n_steps = int(round(args.seconds / 0.02))
@@ -320,12 +359,17 @@ def main():
             last_act = act.astype(np.float32)
             q_target = default_q + action_scale * last_act
 
-            for _ in range(decimation):
-                q_s = mj_data.qpos[qids]
-                dq_s = mj_data.qvel[vids]
-                tau = np.clip(kp * (q_target - q_s) - kd * dq_s, -effort_lim, effort_lim)
-                mj_data.ctrl[aids] = tau
-                mujoco.mj_step(mj_model, mj_data)
+            if use_implicit:
+                mj_data.ctrl[aids] = q_target
+                for _ in range(decimation):
+                    mujoco.mj_step(mj_model, mj_data)
+            else:
+                for _ in range(decimation):
+                    q_s = mj_data.qpos[qids]
+                    dq_s = mj_data.qvel[vids]
+                    tau = np.clip(kp * (q_target - q_s) - kd * dq_s, -effort_lim, effort_lim)
+                    mj_data.ctrl[aids] = tau
+                    mujoco.mj_step(mj_model, mj_data)
 
             rx, ry, rz = mj_data.qpos[:3]
             if abs(ry) > 0.70 or rz < 0.35:
