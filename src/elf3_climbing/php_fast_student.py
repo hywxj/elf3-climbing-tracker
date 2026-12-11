@@ -67,7 +67,12 @@ class FastElevationStudent(ResumeDistillation):
         assert len(weights) == len(PHASES), f"Expected {len(PHASES)} phase weights, got {weights}"
         self.phase_weights = torch.tensor(weights, device=self.device)
         self.entry_ppo_gate = float(os.getenv("ELF3_ENTRY_PPO_GATE", "1.0"))
-        print(f"FastElevationStudent phase_weights={weights}, entry_ppo_gate={self.entry_ppo_gate}", flush=True)
+        self.max_ppo_coef = float(os.getenv("ELF3_MAX_PPO_COEF", "0.70"))
+        print(
+            f"FastElevationStudent phase_weights={weights}, entry_ppo_gate={self.entry_ppo_gate}, "
+            f"max_ppo_coef={self.max_ppo_coef}",
+            flush=True,
+        )
 
         # Mask out TRUE stand-still pause frames (both root AND joints motionless)
         # so imitation never reinforces freezing, while keeping vertical leg lifts
@@ -117,8 +122,7 @@ class FastElevationStudent(ResumeDistillation):
 
     def adjust_ppo_dagger_coeff(self, iteration):
         super().adjust_ppo_dagger_coeff(iteration)
-        # Keep at least 30% DAgger anchor so high2/high1 never regress under pure PPO.
-        self.ppo_coef = min(self.ppo_coef, 0.70)
+        self.ppo_coef = min(self.ppo_coef, self.max_ppo_coef)
 
     def _update_step(self, mini_batch):
         phase = mini_batch["teacher_phase"]
