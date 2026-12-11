@@ -253,17 +253,41 @@ def _configure_elevation_obs(cfg):
     return replace(cfg, observation=replace(cfg.observation, groups=groups), algo=algo)
 
 
-def randomize_implicit_pd_gains(env, env_ids=None, kp_range=(0.80, 1.20), kd_range=(0.80, 1.25), **kwargs):
-    """Per-env implicit PD stiffness/damping randomization on Isaac Sim for Sim2Sim transfer."""
+def randomize_implicit_pd_gains(env, env_ids=None, **kwargs):
+    """Per-joint-group implicit PD randomization covering PHP, BXI real-robot, and MuJoCo hybrid sets."""
     robot = getattr(env.simulator, "_robot", None)
     if robot is None or not hasattr(robot, "write_joint_stiffness_to_sim"):
         return
     if not hasattr(env, "_base_implicit_kp"):
         env._base_implicit_kp = robot.data.joint_stiffness.clone()
         env._base_implicit_kd = robot.data.joint_damping.clone()
+        joint_names = list(getattr(robot, "joint_names", []))
+        d = env._base_implicit_kp.shape[1]
+        kp_lo = torch.full((1, d), 0.80, device=env.device)
+        kp_hi = torch.full((1, d), 1.20, device=env.device)
+        kd_lo = torch.full((1, d), 0.65, device=env.device)
+        kd_hi = torch.full((1, d), 1.25, device=env.device)
+        for i, name in enumerate(joint_names[:d]):
+            if "waist" in name:
+                kp_lo[0, i], kp_hi[0, i] = 0.85, 1.15
+                kd_lo[0, i], kd_hi[0, i] = 0.70, 1.15
+            elif "hip" in name or "knee" in name:
+                # Covers BXI hip_z (0.77x kp) and hip_y/knee_y (1.40x kd)
+                kp_lo[0, i], kp_hi[0, i] = 0.75, 1.15
+                kd_lo[0, i], kd_hi[0, i] = 0.65, 1.45
+            elif "ankle" in name:
+                # Covers BXI soft ankles (0.61x kp, 0.55x kd) through PHP ankles (1.0x)
+                kp_lo[0, i], kp_hi[0, i] = 0.55, 1.10
+                kd_lo[0, i], kd_hi[0, i] = 0.50, 1.10
+            elif any(k in name for k in ("shoulder", "elbow", "wrist")):
+                # Covers BXI (0.56x-1.29x) through MuJoCo elbow-scheme strong arms (2.2x)
+                kp_lo[0, i], kp_hi[0, i] = 0.55, 2.20
+                kd_lo[0, i], kd_hi[0, i] = 0.45, 1.50
+        env._dr_kp_lo, env._dr_kp_hi = kp_lo, kp_hi
+        env._dr_kd_lo, env._dr_kd_hi = kd_lo, kd_hi
         print(
-            f"Sim2Sim DR active: implicit PD kp_range={kp_range}, kd_range={kd_range}, "
-            f"shape={tuple(env._base_implicit_kp.shape)}",
+            f"Sim2Sim DR active: per-group implicit PD envelope "
+            f"(waist/hip-knee[kd up to 1.45x]/ankle[kp 0.55-1.10]/arms[kp 0.55-2.20]), shape={tuple(env._base_implicit_kp.shape)}",
             flush=True,
         )
     if env_ids is None:
@@ -273,8 +297,8 @@ def randomize_implicit_pd_gains(env, env_ids=None, kp_range=(0.80, 1.20), kd_ran
     if ids.numel() == 0:
         return
     n, d = ids.numel(), env._base_implicit_kp.shape[1]
-    kp_s = kp_range[0] + (kp_range[1] - kp_range[0]) * torch.rand((n, d), device=env.device)
-    kd_s = kd_range[0] + (kd_range[1] - kd_range[0]) * torch.rand((n, d), device=env.device)
+    kp_s = env._dr_kp_lo + (env._dr_kp_hi - env._dr_kp_lo) * torch.rand((n, d), device=env.device)
+    kd_s = env._dr_kd_lo + (env._dr_kd_hi - env._dr_kd_lo) * torch.rand((n, d), device=env.device)
     robot.write_joint_stiffness_to_sim(env._base_implicit_kp[ids] * kp_s, env_ids=ids)
     robot.write_joint_damping_to_sim(env._base_implicit_kd[ids] * kd_s, env_ids=ids)
 
