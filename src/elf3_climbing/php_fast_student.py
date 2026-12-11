@@ -253,6 +253,32 @@ def _configure_elevation_obs(cfg):
     return replace(cfg, observation=replace(cfg.observation, groups=groups), algo=algo)
 
 
+def randomize_implicit_pd_gains(env, env_ids=None, kp_range=(0.80, 1.20), kd_range=(0.80, 1.25), **kwargs):
+    """Per-env implicit PD stiffness/damping randomization on Isaac Sim for Sim2Sim transfer."""
+    robot = getattr(env.simulator, "_robot", None)
+    if robot is None or not hasattr(robot, "write_joint_stiffness_to_sim"):
+        return
+    if not hasattr(env, "_base_implicit_kp"):
+        env._base_implicit_kp = robot.data.joint_stiffness.clone()
+        env._base_implicit_kd = robot.data.joint_damping.clone()
+        print(
+            f"Sim2Sim DR active: implicit PD kp_range={kp_range}, kd_range={kd_range}, "
+            f"shape={tuple(env._base_implicit_kp.shape)}",
+            flush=True,
+        )
+    if env_ids is None:
+        ids = torch.arange(env.num_envs, device=env.device, dtype=torch.long)
+    else:
+        ids = env_ids if torch.is_tensor(env_ids) else torch.as_tensor(env_ids, device=env.device, dtype=torch.long)
+    if ids.numel() == 0:
+        return
+    n, d = ids.numel(), env._base_implicit_kp.shape[1]
+    kp_s = kp_range[0] + (kp_range[1] - kp_range[0]) * torch.rand((n, d), device=env.device)
+    kd_s = kd_range[0] + (kd_range[1] - kd_range[0]) * torch.rand((n, d), device=env.device)
+    robot.write_joint_stiffness_to_sim(env._base_implicit_kp[ids] * kp_s, env_ids=ids)
+    robot.write_joint_damping_to_sim(env._base_implicit_kd[ids] * kd_s, env_ids=ids)
+
+
 def configure(cfg, **kwargs):
     cfg = configure_base(cfg)
     cfg = _configure_elevation_obs(cfg)
@@ -266,6 +292,30 @@ def configure(cfg, **kwargs):
         func="elf3_climbing.php_progress_command:ProgressLockedCommand",
         params={**term.params, "motion_config": motion},
     )
+
+    # Optional Sim2Sim dynamics domain randomization (PD gains, 0-1 step action delay, stronger pushes)
+    rand_cfg = cfg.randomization
+    if os.getenv("ELF3_SIM2SIM_DR", "0") == "1":
+        setup_r = dict(rand_cfg.setup_terms)
+        reset_r = dict(rand_cfg.reset_terms)
+        if "setup_action_delay_buffers" in setup_r:
+            t_del = setup_r["setup_action_delay_buffers"]
+            setup_r["setup_action_delay_buffers"] = replace(
+                t_del, params={**t_del.params, "ctrl_delay_step_range": [0, 1], "enabled": True}
+            )
+        if "push_randomizer_state" in setup_r:
+            t_push = setup_r["push_randomizer_state"]
+            setup_r["push_randomizer_state"] = replace(
+                t_push,
+                params={**t_push.params, "max_push_vel": [0.15, 0.15, 0.08, 0.15, 0.15, 0.15], "enabled": True},
+            )
+        # Attach implicit PD randomization on reset (matches BXI/MuJoCo PD & contact solver gap)
+        from holosoma.config_types.randomization import RandomizationTermCfg
+        reset_r["randomize_implicit_pd_gains"] = RandomizationTermCfg(
+            func=__name__ + ":randomize_implicit_pd_gains",
+            params={"kp_range": [0.80, 1.20], "kd_range": [0.80, 1.25]},
+        )
+        rand_cfg = replace(rand_cfg, setup_terms=setup_r, reset_terms=reset_r)
 
     # Use Z-only tracking termination so timing/x lag does not kill episodes prematurely
     stop_terms = dict(cfg.termination.terms)
@@ -284,6 +334,7 @@ def configure(cfg, **kwargs):
     return replace(
         cfg,
         command=replace(cfg.command, setup_terms=terms),
+        randomization=rand_cfg,
         termination=replace(cfg.termination, terms=stop_terms),
         algo=algo,
     )
